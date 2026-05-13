@@ -8,7 +8,8 @@ import 'package:psicologia_app/screens/psychologist_detail_screen.dart';
 import 'package:psicologia_app/widgets/star_rating.dart';
 
 class SearchPsychologistScreen extends StatefulWidget {
-  const SearchPsychologistScreen({super.key});
+  final String? initialFilter;
+  const SearchPsychologistScreen({super.key, this.initialFilter});
 
   @override
   State<SearchPsychologistScreen> createState() =>
@@ -37,6 +38,9 @@ class _SearchPsychologistScreenState extends State<SearchPsychologistScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialFilter != null) {
+      _selectedFilter = widget.initialFilter!;
+    }
     _inicializarDatos();
     _searchController.addListener(_filtrarPsicologos);
   }

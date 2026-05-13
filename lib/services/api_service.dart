@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:async';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:psicologia_app/models/psicologo.dart';
 import 'package:psicologia_app/models/cita.dart';
@@ -21,6 +23,19 @@ class ApiService {
       headers['Authorization'] = 'Bearer $token';
     }
     return headers;
+  }
+
+  // Manejo centralizado de errores de red
+  static Exception _handleNetworkError(dynamic e) {
+    if (e is TimeoutException) {
+      return Exception(
+          'El servidor está tardando demasiado en responder. Por favor, comprueba tu conexión e inténtalo de nuevo.');
+    } else if (e is SocketException) {
+      return Exception(
+          'No se pudo conectar con el servidor. Por favor, comprueba tu conexión a internet.');
+    } else {
+      return Exception('Error de conexión: $e');
+    }
   }
 
   // ==================== AUTH - PACIENTE ====================
@@ -49,7 +64,7 @@ class ApiService {
         throw Exception(body['msg'] ?? 'Error al iniciar sesión');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -138,7 +153,7 @@ class ApiService {
       } catch (e) {
         retries++;
         if (retries >= 2) {
-          throw Exception('Error de conexión tras reintentos: $e');
+          throw _handleNetworkError(e);
         }
         await Future.delayed(const Duration(seconds: 1));
       }
@@ -176,7 +191,28 @@ class ApiService {
         throw Exception(responseBody['msg'] ?? 'Error al actualizar perfil');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
+    }
+  }
+
+  // ACTUALIZAR FCM TOKEN
+  static Future<void> actualizarFcmToken({
+    required String token,
+    required String fcmToken,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$mainUrl/usuario/fcm-token'),
+        headers: _getHeaders(token: token),
+        body: jsonEncode({'fcm_token': fcmToken}),
+      );
+
+      if (response.statusCode != 200) {
+        final data = jsonDecode(response.body);
+        print('Error en servidor al actualizar FCM: ${data['msg']}');
+      }
+    } catch (e) {
+      print('Error de red al enviar Token FCM: $e');
     }
   }
 
@@ -205,7 +241,7 @@ class ApiService {
         throw Exception(body['msg'] ?? 'Error al iniciar sesión');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -230,7 +266,7 @@ class ApiService {
       } catch (e) {
         retries++;
         if (retries >= 2) {
-          throw Exception('Error de conexión tras reintentos: $e');
+          throw _handleNetworkError(e);
         }
         await Future.delayed(const Duration(seconds: 1));
       }
@@ -282,7 +318,7 @@ class ApiService {
         throw Exception(responseBody['msg'] ?? 'Error al actualizar perfil');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -365,7 +401,7 @@ class ApiService {
         throw Exception(body['msg'] ?? 'Error al solicitar restablecimiento');
       }
     } catch (e) {
-      throw Exception('Error: $e');
+      rethrow;
     }
   }
 
@@ -396,7 +432,7 @@ class ApiService {
         throw Exception(body['msg'] ?? 'Error al restablecer contraseña');
       }
     } catch (e) {
-      throw Exception('Error: $e');
+      rethrow;
     }
   }
 
@@ -465,7 +501,7 @@ class ApiService {
         throw Exception(responseBody['msg'] ?? 'Error al registrar');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -495,7 +531,7 @@ class ApiService {
         throw Exception(data['msg'] ?? 'Error al subir foto');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -521,7 +557,7 @@ class ApiService {
         throw Exception(data['msg'] ?? 'Error al subir foto');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -543,7 +579,7 @@ class ApiService {
         throw Exception('Error al cargar psicólogos');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -624,7 +660,7 @@ class ApiService {
         throw Exception('Error al obtener detalle del psicólogo');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -667,7 +703,7 @@ class ApiService {
         throw Exception('Error al obtener disponibilidad');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -675,6 +711,7 @@ class ApiService {
 
   // ANALIZAR DOCUMENTO (OCR) - Para psicólogos
   static Future<Map<String, dynamic>> analizarDocumento({
+    required String token,
     required String filePath,
   }) async {
     try {
@@ -682,6 +719,7 @@ class ApiService {
         'POST',
         Uri.parse('$mainUrl/analyze-document'),
       );
+      request.headers['Authorization'] = 'Bearer $token';
       request.files.add(await http.MultipartFile.fromPath('file', filePath));
 
       final streamedResponse = await request.send();
@@ -694,12 +732,13 @@ class ApiService {
         throw Exception(data['msg'] ?? 'Error al analizar documento');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
   // VERIFICACIÓN BIOMÉTRICA (DNI vs Selfie)
   static Future<Map<String, dynamic>> verificarIdentidadBiometrica({
+    required String token,
     required String dniImagePath,
     required String selfieImagePath,
   }) async {
@@ -708,6 +747,7 @@ class ApiService {
         'POST',
         Uri.parse('$mainUrl/biometric/verify-identity'),
       );
+      request.headers['Authorization'] = 'Bearer $token';
       request.files
           .add(await http.MultipartFile.fromPath('dni_image', dniImagePath));
       request.files.add(
@@ -723,7 +763,7 @@ class ApiService {
         throw Exception(data['msg'] ?? 'Error en verificación biométrica');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -748,7 +788,7 @@ class ApiService {
         throw Exception('Error al obtener informes: ${response.body}');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -775,7 +815,7 @@ class ApiService {
         throw Exception('Error al obtener citas: ${response.body}');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -803,7 +843,7 @@ class ApiService {
             'Error al obtener citas del psicólogo: ${response.body}');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -852,7 +892,7 @@ class ApiService {
     } on Exception {
       rethrow;
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -879,7 +919,7 @@ class ApiService {
         throw Exception(body['msg'] ?? 'Error al reintentar el pago');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -960,7 +1000,7 @@ class ApiService {
         throw Exception(body['msg'] ?? 'Error al agendar cita');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -995,7 +1035,7 @@ class ApiService {
         }
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -1030,7 +1070,7 @@ class ApiService {
         throw Exception(body['msg'] ?? 'Error al actualizar la cita');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -1055,7 +1095,7 @@ class ApiService {
         throw Exception('Error al obtener historial');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -1081,7 +1121,7 @@ class ApiService {
         throw Exception('Error al actualizar historial');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -1111,7 +1151,7 @@ class ApiService {
         throw Exception('Error al crear informe');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -1132,7 +1172,7 @@ class ApiService {
         throw Exception('Error al obtener informes');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -1154,7 +1194,7 @@ class ApiService {
         throw Exception('Error al obtener informes');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -1194,7 +1234,7 @@ class ApiService {
         throw Exception(body['msg'] ?? 'Error al crear informe de sesión');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -1235,7 +1275,7 @@ class ApiService {
         throw Exception('Error al obtener informe');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -1267,51 +1307,14 @@ class ApiService {
         throw Exception('Error al crear factura');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
   // ==================== NOTIFICACIONES ====================
 
-  // OBTENER NOTIFICACIONES
-  static Future<List<Map<String, dynamic>>> obtenerNotificaciones({
-    required String token,
-  }) async {
-    try {
-      final response = await http.get(
-        Uri.parse('$mainUrl/notificaciones'),
-        headers: _getHeaders(token: token),
-      );
+  // (Metodos eliminados para usar los nuevos unificados al final del archivo)
 
-      if (response.statusCode == 200) {
-        final List<dynamic> data = jsonDecode(response.body);
-        return data.cast<Map<String, dynamic>>();
-      } else {
-        throw Exception('Error al obtener notificaciones');
-      }
-    } catch (e) {
-      throw Exception('Error de conexión: $e');
-    }
-  }
-
-  // MARCAR NOTIFICACIÓN COMO LEÍDA
-  static Future<void> marcarNotificacionLeida({
-    required String token,
-    required int idNotificacion,
-  }) async {
-    try {
-      final response = await http.put(
-        Uri.parse('$mainUrl/notificaciones/$idNotificacion/leida'),
-        headers: _getHeaders(token: token),
-      );
-
-      if (response.statusCode != 200) {
-        throw Exception('Error al marcar notificación como leída');
-      }
-    } catch (e) {
-      throw Exception('Error de conexión: $e');
-    }
-  }
 
   // PDF REPORT
   static String getInformePdfUrl(int idInforme) {
@@ -1361,7 +1364,7 @@ class ApiService {
         throw Exception('Error al verificar consentimiento');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -1383,7 +1386,7 @@ class ApiService {
         throw Exception(body['msg'] ?? 'Error al registrar consentimiento');
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      throw _handleNetworkError(e);
     }
   }
 
@@ -1490,4 +1493,242 @@ class ApiService {
       rethrow;
     }
   }
+
+  // ==================== TICKETS / SOPORTE ====================
+
+  static Future<List<dynamic>> listarTickets({required String token}) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$mainUrl/tickets'),
+        headers: _getHeaders(token: token),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        final body = jsonDecode(response.body);
+        throw Exception(body['error'] ?? 'Error al listar tickets');
+      }
+    } catch (e) {
+      throw _handleNetworkError(e);
+    }
+  }
+
+  static Future<Map<String, dynamic>> crearTicket({
+    required String token,
+    required String asunto,
+    required String descripcion,
+    String prioridad = 'media',
+    String? imagenAdjunta, // Base64
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$mainUrl/tickets'),
+        headers: _getHeaders(token: token),
+        body: jsonEncode({
+          'asunto': asunto,
+          'descripcion': descripcion,
+          'prioridad': prioridad,
+          'imagen_adjunta': imagenAdjunta,
+        }),
+      );
+
+      if (response.statusCode == 201) {
+        return jsonDecode(response.body);
+      } else {
+        final body = jsonDecode(response.body);
+        throw Exception(body['error'] ?? 'Error al crear ticket');
+      }
+    } catch (e) {
+      throw _handleNetworkError(e);
+    }
+  }
+
+  static Future<Map<String, dynamic>> obtenerDetalleTicket({
+    required String token,
+    required int idTicket,
+  }) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$mainUrl/tickets/$idTicket'),
+        headers: _getHeaders(token: token),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        final body = jsonDecode(response.body);
+        throw Exception(body['error'] ?? 'Error al obtener detalle del ticket');
+      }
+    } catch (e) {
+      throw _handleNetworkError(e);
+    }
+  }
+
+  static Future<List<dynamic>> obtenerMensajesTicket({
+    required String token,
+    required int idTicket,
+  }) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$mainUrl/tickets/$idTicket/mensajes'),
+        headers: _getHeaders(token: token),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        final body = jsonDecode(response.body);
+        throw Exception(body['error'] ?? 'Error al obtener mensajes del ticket');
+      }
+    } catch (e) {
+      throw _handleNetworkError(e);
+    }
+  }
+
+  static Future<void> eliminarTicket({
+    required String token,
+    required int idTicket,
+  }) async {
+    try {
+      final response = await http.delete(
+        Uri.parse('$mainUrl/tickets/$idTicket'),
+        headers: _getHeaders(token: token),
+      );
+
+      if (response.statusCode != 200) {
+        final body = jsonDecode(response.body);
+        throw Exception(body['error'] ?? 'Error al eliminar ticket');
+      }
+    } catch (e) {
+      throw _handleNetworkError(e);
+    }
+  }
+
+  static Future<void> eliminarTicketsMasivo({
+    required String token,
+    required List<int> ids,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$mainUrl/tickets/bulk-delete'),
+        headers: _getHeaders(token: token),
+        body: jsonEncode({'ids': ids}),
+      );
+
+      if (response.statusCode != 200) {
+        final body = jsonDecode(response.body);
+        throw Exception(body['error'] ?? 'Error al eliminar tickets');
+      }
+    } catch (e) {
+      throw _handleNetworkError(e);
+    }
+  }
+  // ==================== NOTIFICACIONES (INBOX) ====================
+
+  static Future<List<dynamic>> listarNotificaciones({required String token}) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$mainUrl/notificaciones'),
+        headers: _getHeaders(token: token),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Error al cargar notificaciones');
+      }
+    } catch (e) {
+      throw _handleNetworkError(e);
+    }
+  }
+
+
+  static Future<void> marcarTodasComoLeidas({required String token}) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$mainUrl/notificaciones/leer-todas'),
+        headers: _getHeaders(token: token),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode != 200) {
+        throw Exception('No se pudieron marcar todas como leídas');
+      }
+    } catch (e) {
+      throw _handleNetworkError(e);
+    }
+  }
+
+  static Future<void> marcarNotificacionLeida({
+    required String token,
+    required int idNotificacion,
+  }) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$mainUrl/notificaciones/$idNotificacion/leer'),
+        headers: _getHeaders(token: token),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode != 200) {
+        throw Exception('No se pudo marcar como leída');
+      }
+    } catch (e) {
+      throw _handleNetworkError(e);
+    }
+  }
+
+  static Future<List<dynamic>> obtenerNotificaciones({required String token}) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$mainUrl/notificaciones'),
+        headers: _getHeaders(token: token),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Error al cargar notificaciones');
+      }
+    } catch (e) {
+      throw _handleNetworkError(e);
+    }
+  }
+
+  static Future<void> eliminarNotificacion({
+    required String token,
+    required int idNotificacion,
+  }) async {
+    try {
+      final response = await http.delete(
+        Uri.parse('$mainUrl/notificaciones/$idNotificacion'),
+        headers: _getHeaders(token: token),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode != 200) {
+        throw Exception('No se pudo eliminar la notificación');
+      }
+    } catch (e) {
+      throw _handleNetworkError(e);
+    }
+  }
+
+  static Future<void> eliminarMultiplesNotificaciones({
+    required String token,
+    required List<int> ids,
+  }) async {
+    try {
+      final response = await http.delete(
+        Uri.parse('$mainUrl/notificaciones/bulk-delete'),
+        headers: _getHeaders(token: token),
+        body: jsonEncode({'ids': ids}),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode != 200) {
+        throw Exception('No se pudieron eliminar las notificaciones');
+      }
+    } catch (e) {
+      throw _handleNetworkError(e);
+    }
+  }
 }
+

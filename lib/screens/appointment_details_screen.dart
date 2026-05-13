@@ -975,60 +975,62 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton.icon(
-                onPressed: () async {
-                  String finalUrl = _enlaceMeet ?? '';
+            if (cita.estado.toLowerCase().trim() != 'cancelada' && 
+                cita.estado.toLowerCase().trim() != 'completada')
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    String finalUrl = _enlaceMeet ?? '';
 
-                  if (finalUrl.isEmpty) {
-                    finalUrl =
-                        'https://meet.jit.si/MindConnect_Appt_${cita.id}';
-                  }
+                    if (finalUrl.isEmpty) {
+                      finalUrl =
+                          'https://meet.jit.si/MindConnect_Appt_${cita.id}';
+                    }
 
-                  if (finalUrl.isNotEmpty) {
-                    final url = Uri.parse(finalUrl);
-                    if (await canLaunchUrl(url)) {
-                      await launchUrl(url,
-                          mode: LaunchMode.externalApplication);
+                    if (finalUrl.isNotEmpty) {
+                      final url = Uri.parse(finalUrl);
+                      if (await canLaunchUrl(url)) {
+                        await launchUrl(url,
+                            mode: LaunchMode.externalApplication);
+                      } else {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text(
+                                    'No se puede abrir el enlace de la videollamada')),
+                          );
+                        }
+                      }
                     } else {
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                               content: Text(
-                                  'No se puede abrir el enlace de la videollamada')),
+                                  'El enlace de la videollamada aún no está disponible')),
                         );
                       }
                     }
-                  } else {
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text(
-                                'El enlace de la videollamada aún no está disponible')),
-                      );
-                    }
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1E5EFF),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF1E5EFF),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    elevation: 0,
                   ),
-                  elevation: 0,
-                ),
-                icon: const Icon(Icons.videocam),
-                label: const Text(
-                  'Iniciar Videollamada',
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 16),
+                  icon: const Icon(Icons.videocam),
+                  label: const Text(
+                    'Iniciar Videollamada',
+                    style: TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
                 ),
               ),
-            ),
             const SizedBox(height: 8),
-            if (isPsicologo && cita.estado.toLowerCase() == 'confirmada') ...[
+            if (isPsicologo && cita.estado.toLowerCase().trim() == 'confirmada') ...[
               SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -1156,31 +1158,33 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
                   ),
                 ),
               ),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: TextButton(
-                onPressed: _isCancelling ? null : _cancelarCita,
-                style: TextButton.styleFrom(
-                  foregroundColor: Colors.red,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    side: BorderSide(color: Theme.of(context).dividerColor),
+            if (cita.estado.toLowerCase().trim() != 'cancelada' && 
+                cita.estado.toLowerCase().trim() != 'completada')
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: TextButton(
+                  onPressed: _isCancelling ? null : _cancelarCita,
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.red,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: BorderSide(color: Theme.of(context).dividerColor),
+                    ),
                   ),
+                  child: _isCancelling
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.red))
+                      : const Text(
+                          'Cancelar Cita',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
                 ),
-                child: _isCancelling
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.red))
-                    : const Text(
-                        'Cancelar Cita',
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 16),
-                      ),
               ),
-            ),
           ],
         ),
       ),
@@ -1352,7 +1356,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
   }
 
   Color _getStatusColor(String estado) {
-    switch (estado.toLowerCase()) {
+    switch (estado.toLowerCase().trim()) {
       case 'confirmada':
         return const Color(0xFF10B981);
       case 'pendiente':
@@ -1368,7 +1372,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
   }
 
   String _getStatusText(String estado) {
-    switch (estado.toLowerCase()) {
+    switch (estado.toLowerCase().trim()) {
       case 'confirmada':
         return 'Confirmada';
       case 'pendiente':

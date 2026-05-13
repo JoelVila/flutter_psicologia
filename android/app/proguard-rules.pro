@@ -1,0 +1,2 @@
+-keep class com.reactnativestripesdk.** { *; }
+-keep class com.stripe.android.** { *; }
