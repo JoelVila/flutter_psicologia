@@ -61,7 +61,7 @@ class ApiService {
         return data;
       } else {
         final body = jsonDecode(response.body);
-        throw Exception(body['msg'] ?? 'Error al iniciar sesión');
+        throw Exception(body['error'] ?? body['msg'] ?? 'Error al iniciar sesión');
       }
     } catch (e) {
       throw _handleNetworkError(e);
@@ -238,7 +238,7 @@ class ApiService {
         return jsonDecode(response.body);
       } else {
         final body = jsonDecode(response.body);
-        throw Exception(body['msg'] ?? 'Error al iniciar sesión');
+        throw Exception(body['error'] ?? body['msg'] ?? 'Error al iniciar sesión');
       }
     } catch (e) {
       throw _handleNetworkError(e);
