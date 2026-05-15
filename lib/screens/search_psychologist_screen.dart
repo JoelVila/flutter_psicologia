@@ -6,6 +6,7 @@ import 'package:psicologia_app/services/api_service.dart';
 import 'package:psicologia_app/services/image_helper.dart';
 import 'package:psicologia_app/screens/psychologist_detail_screen.dart';
 import 'package:psicologia_app/widgets/star_rating.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
 
 class SearchPsychologistScreen extends StatefulWidget {
   final String? initialFilter;
@@ -107,10 +108,16 @@ class _SearchPsychologistScreenState extends State<SearchPsychologistScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e.toString();
-        _isLoading = false;
-      });
+      final errStr = e.toString();
+      String errorMsg = errStr;
+      if (errStr.contains('SocketException') ||
+          errStr.contains('ClientException') ||
+          errStr.contains('Failed host lookup')) {
+        errorMsg = 'No se pudo conectar con el servidor. Por favor, comprueba tu conexión a internet.';
+      }
+      
+      UIUtils.showCustomError(context, errorMsg);
+      Navigator.pop(context);
     }
   }
 
@@ -565,10 +572,15 @@ class _SearchPsychologistScreenState extends State<SearchPsychologistScreen> {
           children: [
             Icon(Icons.error_outline, size: 48, color: Colors.red[300]),
             const SizedBox(height: 16),
-            Text(
-              'Error al cargar psicólogos',
-              style: TextStyle(color: Colors.grey[500], fontSize: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.grey[500], fontSize: 16),
+              ),
             ),
+            const SizedBox(height: 16),
             TextButton(
               onPressed: _cargarPsicologos,
               child: const Text('Reintentar'),

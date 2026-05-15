@@ -67,6 +67,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _handleIncomingLinks();
+
+    // Sync FCM token on startup for users already logged in (e.g. after app restart)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      if (authProvider.isAuthenticated) {
+        authProvider.syncFcmToken();
+      }
+    });
   }
 
   void _handleIncomingLinks() {

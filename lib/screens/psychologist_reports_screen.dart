@@ -13,6 +13,8 @@ import 'dart:typed_data';
 import 'dart:convert';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:psicologia_app/utils/ui_utils.dart';
+
 
 class PsychologistReportsScreen extends StatefulWidget {
   const PsychologistReportsScreen({super.key});
@@ -351,11 +353,7 @@ class _PsychologistReportsScreenState extends State<PsychologistReportsScreen> {
     if (!mounted) return;
 
     if (errorMsg != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text('Error al guardar: $errorMsg'),
-            backgroundColor: Colors.red),
-      );
+      UIUtils.showCustomError(context, 'Error al guardar: $errorMsg');
       return;
     }
 

@@ -9,6 +9,8 @@ import 'package:psicologia_app/services/api_service.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
 import 'package:intl_phone_field/country_picker_dialog.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
+
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -165,11 +167,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text('Error al seleccionar DNI: $e'),
-            backgroundColor: Colors.red),
-      );
+      UIUtils.showCustomError(context, 'Error al seleccionar DNI: $e');
     }
   }
 
@@ -198,11 +196,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text('Error al seleccionar archivo: $e'),
-            backgroundColor: Colors.red),
-      );
+      UIUtils.showCustomError(context, 'Error al seleccionar archivo: $e');
     }
   }
 
@@ -289,9 +283,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Error al capturar selfie: $e'),
-          backgroundColor: Colors.red));
+      UIUtils.showCustomError(context, 'Error al capturar selfie: $e');
     }
   }
 
@@ -315,9 +307,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Error al seleccionar imagen: $e'),
-          backgroundColor: Colors.red));
+      UIUtils.showCustomError(context, 'Error al seleccionar imagen: $e');
     }
   }
 
@@ -437,16 +427,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
             _userType == 'psicologo' ? '/psychologist-home' : '/matching-quiz',
             (route) => false);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(authProvider.error ?? 'Error en el registro'),
-            backgroundColor: Colors.red));
+        UIUtils.showCustomError(context, authProvider.error ?? 'Error en el registro');
       }
     } catch (e) {
       debugPrint('DEBUG: Error en _handleRegister: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('Error inesperado: $e'),
-            backgroundColor: Colors.red));
+        UIUtils.showCustomError(context, 'Error inesperado: $e');
       }
     } finally {
       if (mounted) {

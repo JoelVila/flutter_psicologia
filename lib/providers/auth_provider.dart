@@ -296,7 +296,7 @@ class AuthProvider with ChangeNotifier {
   // Sincronizar Token FCM con el backend
   Future<void> syncFcmToken() async {
     if (_user?.token == null) return;
-    
+
     try {
       final fcmToken = await NotificationService.getToken();
       if (fcmToken != null) {
@@ -306,6 +306,20 @@ class AuthProvider with ChangeNotifier {
         );
         debugPrint('Token FCM sincronizado con éxito');
       }
+
+      // Register refresh callback so rotated tokens are auto-synced
+      NotificationService.setTokenRefreshCallback((newToken) async {
+        if (_user?.token == null) return;
+        try {
+          await ApiService.actualizarFcmToken(
+            token: _user!.token!,
+            fcmToken: newToken,
+          );
+          debugPrint('Token FCM renovado y sincronizado con éxito');
+        } catch (e) {
+          debugPrint('Error sincronizando token FCM renovado: $e');
+        }
+      });
     } catch (e) {
       debugPrint('Error sincronizando Token FCM: $e');
     }

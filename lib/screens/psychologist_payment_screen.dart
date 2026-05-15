@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:psicologia_app/providers/auth_provider.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
 
 class PsychologistPaymentScreen extends StatefulWidget {
   final Map<String, dynamic> registrationData;
@@ -59,9 +60,7 @@ class _PsychologistPaymentScreenState extends State<PsychologistPaymentScreen> {
       // Simple validation - basic card number check
       if (numeroCuenta.length < 13) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Número de tarjeta inválido')),
-        );
+        UIUtils.showCustomError(context, 'Número de tarjeta inválido');
         return;
       }
     } else {
@@ -102,12 +101,7 @@ class _PsychologistPaymentScreenState extends State<PsychologistPaymentScreen> {
         (route) => false,
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(authProvider.error ?? 'Error al completar el registro'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      UIUtils.showCustomError(context, authProvider.error ?? 'Error al completar el registro');
     }
   }
 

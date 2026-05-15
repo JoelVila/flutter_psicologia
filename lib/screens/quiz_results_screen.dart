@@ -6,6 +6,7 @@ import 'package:psicologia_app/services/api_service.dart';
 import 'package:psicologia_app/services/image_helper.dart';
 import 'package:psicologia_app/screens/psychologist_detail_screen.dart';
 import 'package:psicologia_app/widgets/star_rating.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
 
 class QuizResultsScreen extends StatefulWidget {
   final String areaApoyo;
@@ -98,10 +99,16 @@ class _QuizResultsScreenState extends State<QuizResultsScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() {
-          _error = e.toString();
-          _isLoading = false;
-        });
+        final errStr = e.toString();
+        String errorMsg = errStr;
+        if (errStr.contains('SocketException') ||
+            errStr.contains('ClientException') ||
+            errStr.contains('Failed host lookup')) {
+          errorMsg = 'No se pudo conectar con el servidor. Por favor, comprueba tu conexión a internet.';
+        }
+        
+        UIUtils.showCustomError(context, errorMsg);
+        Navigator.pop(context);
       }
     }
   }

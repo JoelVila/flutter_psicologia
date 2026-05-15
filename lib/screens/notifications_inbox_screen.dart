@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:psicologia_app/providers/auth_provider.dart';
 import 'package:psicologia_app/services/api_service.dart';
 import 'package:intl/intl.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
 
 class NotificationsInboxScreen extends StatefulWidget {
   const NotificationsInboxScreen({super.key});
@@ -80,9 +81,7 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
         }
       });
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e')),
-      );
+      UIUtils.showCustomError(context, 'Error: $e');
     }
   }
 
@@ -98,9 +97,7 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
         if (_selectedIds.isEmpty) _isSelectionMode = false;
       });
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error al eliminar: $e')),
-      );
+      UIUtils.showCustomError(context, 'Error al eliminar: $e');
     }
   }
 
@@ -136,14 +133,10 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
       });
       
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Notificaciones eliminadas')),
-        );
+        UIUtils.showCustomError(context, 'Notificaciones eliminadas');
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e')),
-      );
+      UIUtils.showCustomError(context, 'Error: $e');
     }
   }
 

@@ -6,6 +6,7 @@ import 'package:psicologia_app/services/api_service.dart';
 import 'package:psicologia_app/services/image_helper.dart';
 import 'package:psicologia_app/screens/stripe_webview_screen.dart';
 import 'package:psicologia_app/screens/consent_screen.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
 
 class BookAppointmentScreen extends StatefulWidget {
   final Psicologo psicologo;
@@ -269,9 +270,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen>
     final userId = authProvider.user?.id;
 
     if (token == null || userId == null || _selectedDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Error: Datos incompletos')),
-      );
+      UIUtils.showCustomError(context, 'Error: Datos incompletos');
       return;
     }
 
@@ -404,17 +403,15 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen>
 
     print('🔴 _handleError clean: $cleanError');
 
-    // Usar palabra simple sin acentos para detectar el error de límite semanal
     if (cleanError.contains('semana')) {
       _showSessionLimitDialog(cleanError);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(cleanError),
-          backgroundColor: Colors.red,
-          duration: const Duration(seconds: 5),
-        ),
-      );
+      if (cleanError.contains('SocketException') ||
+          cleanError.contains('ClientException') ||
+          cleanError.contains('Failed host lookup')) {
+        cleanError = 'Error de conexión. Verifica tu internet y vuelve a intentarlo.';
+      }
+      UIUtils.showCustomError(context, cleanError);
     }
   }
 

@@ -13,6 +13,8 @@ import 'package:psicologia_app/screens/legal_notice_screen.dart';
 import 'package:psicologia_app/screens/psychologist_onboarding_screen.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
 import 'package:intl_phone_field/country_picker_dialog.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
+
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -309,12 +311,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _mostrarError(String mensaje) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(mensaje),
-          backgroundColor: const Color(0xFFEF4444),
-        ),
-      );
+      UIUtils.showCustomError(context, mensaje);
     }
   }
 

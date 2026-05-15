@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:psicologia_app/providers/auth_provider.dart';
 import 'package:psicologia_app/services/api_service.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
+
 
 class PsychologistOnboardingScreen extends StatefulWidget {
   final bool isEditing;
@@ -120,14 +122,7 @@ class _PsychologistOnboardingScreenState
           entry.value['fin'] as String,
         );
         if (horas <= 0 || horas > 8) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                '${_nombreDia(entry.key)}: el horario debe ser entre 1 y 8 horas',
-              ),
-              backgroundColor: Colors.orange,
-            ),
-          );
+          UIUtils.showCustomError(context, '${_nombreDia(entry.key)} no tiene un rango de horas válido');
           return;
         }
       }
@@ -170,14 +165,7 @@ class _PsychologistOnboardingScreenState
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              e.toString().replaceAll('Exception: ', ''),
-            ),
-            backgroundColor: Colors.red,
-          ),
-        );
+        UIUtils.showCustomError(context, e.toString());
       }
     }
   }

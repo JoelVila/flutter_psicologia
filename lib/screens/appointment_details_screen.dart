@@ -10,6 +10,7 @@ import 'package:psicologia_app/widgets/star_rating.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:psicologia_app/screens/stripe_webview_screen.dart';
 import 'dart:io';
+import 'package:psicologia_app/utils/ui_utils.dart';
 
 class AppointmentDetailsScreen extends StatefulWidget {
   final Cita cita;
@@ -384,16 +385,12 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
       );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Cita cancelada correctamente')),
-        );
+        UIUtils.showCustomError(context, 'Cita cancelada correctamente');
         Navigator.pop(context, true);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString()}')),
-        );
+        UIUtils.showCustomError(context, 'Error: ${e.toString()}');
       }
     } finally {
       if (mounted) setState(() => _isCancelling = false);
@@ -443,15 +440,11 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
           setState(() {
             _enlaceMeet = controller.text;
           });
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Enlace actualizado correctamente')),
-          );
+          UIUtils.showCustomError(context, 'Enlace actualizado correctamente');
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error: $e')),
-          );
+          UIUtils.showCustomError(context, 'Error: $e');
         }
       }
     }
@@ -483,26 +476,137 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
           ),
         );
 
-        if (paymentResult == true) {
+        if (paymentResult != null && paymentResult is Map ? paymentResult['success'] == true : paymentResult == true) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Pago completado con éxito')),
-            );
-            Navigator.pop(context, true);
+            _showPaymentVerificationDialog(sessionId, token);
           }
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al procesar el pago: $e')),
-        );
+        UIUtils.showCustomError(context, 'Error al procesar el pago: $e');
       }
     } finally {
       if (mounted) {
         setState(() => _isProcessingPayment = false);
       }
     }
+  }
+
+  void _showPaymentVerificationDialog(String? sessionId, String token) {
+    bool isVerifying = false;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Row(
+            children: [
+              Icon(Icons.payment, color: Color(0xFF1E5EFF)),
+              SizedBox(width: 8),
+              Expanded(
+                  child:
+                      Text('Verificar Pago', style: TextStyle(fontSize: 18))),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isVerifying) ...[
+                const SizedBox(height: 8),
+                const CircularProgressIndicator(color: Color(0xFF1E5EFF)),
+                const SizedBox(height: 16),
+                const Text('Verificando tu pago...'),
+              ] else ...[
+                const Icon(Icons.check_circle_outline,
+                    color: Color(0xFF10B981), size: 48),
+                const SizedBox(height: 16),
+                const Text(
+                  '¿Has completado el pago en Stripe?',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 15),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Pulsa "Verificar" para confirmar tu cita.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.grey[400]
+                          : Colors.grey[600]),
+                ),
+              ],
+            ],
+          ),
+          actions: isVerifying
+              ? []
+              : [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(dialogContext);
+                    },
+                    child: const Text('Cancelar',
+                        style: TextStyle(color: Colors.grey)),
+                  ),
+                  ElevatedButton(
+                    onPressed: () async {
+                      if (sessionId == null) return;
+                      setDialogState(() => isVerifying = true);
+
+                      try {
+                        await ApiService.verificarPagoYCrearCita(
+                          token: token,
+                          sessionId: sessionId,
+                        );
+                        if (mounted) {
+                          Navigator.pop(dialogContext);
+                          // El pago y la cita se han confirmado. Volvemos al home refrescando
+                          Navigator.pop(context, true);
+                        }
+                      } catch (e) {
+                        final errStr = e.toString();
+                        if (errStr.contains('SocketException') ||
+                            errStr.contains('Connection refused') ||
+                            errStr.contains('Failed host lookup')) {
+                          await Future.delayed(const Duration(seconds: 2));
+                          try {
+                            await ApiService.verificarPagoYCrearCita(
+                              token: token,
+                              sessionId: sessionId,
+                            );
+                            if (mounted) {
+                              Navigator.pop(dialogContext);
+                              Navigator.pop(context, true);
+                            }
+                            return;
+                          } catch (_) {}
+                        }
+                        setDialogState(() => isVerifying = false);
+                        if (mounted) {
+                          UIUtils.showCustomError(
+                            context,
+                            'No se pudo verificar el pago: $e'
+                                .replaceAll('Exception: ', ''),
+                          );
+                        }
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1E5EFF),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
+                    ),
+                    child: const Text('Verificar',
+                        style: TextStyle(color: Colors.white)),
+                  ),
+                ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -976,7 +1080,9 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (cita.estado.toLowerCase().trim() != 'cancelada' && 
-                cita.estado.toLowerCase().trim() != 'completada')
+                cita.estado.toLowerCase().trim() != 'completada' &&
+                cita.estado.toLowerCase().trim() != 'pendiente_pago' &&
+                cita.estado.toLowerCase().trim() != 'pendiente')
               SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -1077,9 +1183,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
                               }
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Error: $e')),
-                                );
+                                UIUtils.showCustomError(context, 'Error: $e');
                               }
                             } finally {
                               if (mounted) setState(() => _isCancelling = false);
@@ -1243,16 +1347,12 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
                   );
                   if (mounted) {
                     Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('¡Gracias por tu valoración!')),
-                    );
+                    UIUtils.showCustomError(context, '¡Gracias por tu valoración!');
                     Navigator.pop(context, true);
                   }
                 } catch (e) {
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error: $e')),
-                    );
+                    UIUtils.showCustomError(context, 'Error: $e');
                   }
                 }
               },

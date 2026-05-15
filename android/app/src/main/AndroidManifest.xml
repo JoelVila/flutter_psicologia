@@ -7,6 +7,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     
+    <!-- Permiso obligatorio en Android 13+ para mostrar notificaciones Push -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    
     <!-- Permisos para cámara y almacenamiento (necesarios para image_picker y OCR) -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />

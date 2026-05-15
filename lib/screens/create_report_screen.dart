@@ -4,6 +4,7 @@ import 'package:psicologia_app/providers/auth_provider.dart';
 import 'package:psicologia_app/services/api_service.dart';
 
 import 'package:psicologia_app/services/image_helper.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
 
 class CreateReportScreen extends StatefulWidget {
   final String citaId;
@@ -105,16 +106,12 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
       );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Informe guardado correctamente')),
-        );
+        UIUtils.showCustomError(context, 'Informe guardado correctamente');
         Navigator.pop(context, true); // Return true to indicate success
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString()}')),
-        );
+        UIUtils.showCustomError(context, 'Error: ${e.toString()}');
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);

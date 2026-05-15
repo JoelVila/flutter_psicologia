@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:psicologia_app/services/api_service.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
+
 
 class ResetPasswordScreen extends StatefulWidget {
   const ResetPasswordScreen({super.key});
@@ -87,12 +89,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           _isLoading = false;
         });
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        UIUtils.showCustomError(context, 'Error: $e');
       }
     }
   }

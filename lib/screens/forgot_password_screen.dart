@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:psicologia_app/services/api_service.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
+
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -75,12 +77,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           _isLoading = false;
         });
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString().replaceFirst('Exception: ', '')),
-            backgroundColor: Colors.red,
-          ),
-        );
+        UIUtils.showCustomError(context, e.toString());
       }
     }
   }

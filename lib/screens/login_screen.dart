@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:psicologia_app/providers/auth_provider.dart';
 import 'package:psicologia_app/services/api_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
+
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -132,12 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } else {
       ScaffoldMessenger.of(context).clearSnackBars();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(authProvider.error ?? 'Error al iniciar sesión'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      UIUtils.showCustomError(context, authProvider.error ?? 'Error al iniciar sesión');
     }
   }
 

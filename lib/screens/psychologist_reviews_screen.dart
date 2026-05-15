@@ -6,6 +6,7 @@ import 'package:psicologia_app/services/api_service.dart';
 import 'package:psicologia_app/widgets/star_rating.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
 
 class PsychologistReviewsScreen extends StatefulWidget {
   final Psicologo psicologo;
@@ -47,9 +48,7 @@ class _PsychologistReviewsScreenState extends State<PsychologistReviewsScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         final errorMsg = e.toString().replaceFirst('Exception: ', '').replaceFirst('Error: ', '');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $errorMsg')),
-        );
+        UIUtils.showCustomError(context, 'Error: $errorMsg');
       }
     }
   }
@@ -132,9 +131,7 @@ class _PsychologistReviewsScreenState extends State<PsychologistReviewsScreen> {
                   );
                   if (mounted) {
                     Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('¡Gracias por tu valoración!')),
-                    );
+                    UIUtils.showCustomError(context, '¡Gracias por tu valoración!');
                     setState(() => _haCambiado = true);
                     _cargarResenas();
                   }

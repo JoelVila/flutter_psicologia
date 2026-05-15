@@ -5,6 +5,7 @@ import 'package:psicologia_app/services/api_service.dart';
 import 'package:psicologia_app/models/ticket.dart';
 import 'package:psicologia_app/screens/create_ticket_screen.dart';
 import 'package:psicologia_app/screens/ticket_chat_screen.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
 
 class SupportTicketsScreen extends StatefulWidget {
   const SupportTicketsScreen({super.key});
@@ -79,14 +80,10 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
       
       await ApiService.eliminarTicketsMasivo(token: token, ids: _selectedIds.toList());
       
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tickets eliminados correctamente')),
-      );
+      UIUtils.showCustomError(context, 'Tickets eliminados correctamente');
       _fetchTickets();
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e')),
-      );
+      UIUtils.showCustomError(context, 'Error: $e');
       setState(() => _isLoading = false);
     }
   }

@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:psicologia_app/screens/create_report_screen.dart';
 import 'package:psicologia_app/services/image_helper.dart';
 import 'package:psicologia_app/screens/appointment_details_screen.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
 
 class PatientHistoryScreen extends StatefulWidget {
   final String patientId;
@@ -396,7 +397,7 @@ class _PatientHistoryScreenState extends State<PatientHistoryScreen>
                   final int idInforme = informe['id'] ?? informe['id_informe'];
                   ApiService.descargarInformePdf(idInforme);
                 } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                  UIUtils.showCustomError(context, 'Error: $e');
                 }
               }
             },
@@ -509,9 +510,7 @@ class _PatientHistoryScreenState extends State<PatientHistoryScreen>
                 final int idInforme = informe['id'] ?? informe['id_informe'];
                 ApiService.descargarInformePdf(idInforme);
               } catch (e) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Error al abrir informe: $e')),
-                );
+                UIUtils.showCustomError(context, 'Error al abrir informe: $e');
               }
             },
           ),

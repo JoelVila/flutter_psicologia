@@ -4,6 +4,8 @@ import 'package:psicologia_app/providers/auth_provider.dart';
 import 'package:psicologia_app/services/api_service.dart';
 import 'package:psicologia_app/models/psicologo.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:psicologia_app/utils/ui_utils.dart';
+
 
 class ConsentScreen extends StatefulWidget {
   final Psicologo psicologo;
@@ -49,12 +51,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: ${e.toString().replaceAll("Exception: ", "")}'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        UIUtils.showCustomError(context, 'Error: ${e.toString()}');
       }
     }
   }
