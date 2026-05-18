@@ -40,6 +40,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _telefonoController = TextEditingController();
   final _fechaNacimientoController = TextEditingController();
   final _videoUrlController = TextEditingController();
+  final _linkedinController = TextEditingController();
   bool _ofreceIntro = false;
   final _introPriceController = TextEditingController();
 
@@ -57,6 +58,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _telefonoController.dispose();
     _fechaNacimientoController.dispose();
     _videoUrlController.dispose();
+    _linkedinController.dispose();
     _introPriceController.dispose();
     super.dispose();
   }
@@ -154,6 +156,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _telefonoController.text = perfil?['telefono'] ?? '';
     _fechaNacimientoController.text = perfil?['fecha_nacimiento'] ?? '';
     _videoUrlController.text = perfil?['video_presentacion_url'] ?? '';
+    _linkedinController.text = perfil?['linkedin_url'] ?? '';
     final ofreceIntroRaw = perfil?['ofrece_sesion_intro'];
     _ofreceIntro = ofreceIntroRaw == true || ofreceIntroRaw == 1;
     _introPriceController.text = (perfil?['precio_sesion_intro'] ?? 0.0).toString();
@@ -182,6 +185,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           aniosExperiencia: _perfilData?['anios_experiencia'],
           precioOnline: _perfilData?['precio_online'],
           videoPresentacionUrl: _videoUrlController.text.trim(),
+          linkedinUrl: _linkedinController.text.trim(),
           ofreceSesionIntro: _ofreceIntro,
           precioSesionIntro: 0.0,
         );
@@ -747,6 +751,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             icon: Icons.video_collection_outlined,
                             enabled: _isEditing,
                             hint: 'https://www.youtube.com/watch?v=...',
+                          ),
+                          const SizedBox(height: 16),
+                          _buildEditableField(
+                            label: 'LinkedIn (URL)',
+                            controller: _linkedinController,
+                            icon: Icons.link,
+                            enabled: _isEditing,
+                            hint: 'https://linkedin.com/in/tu-perfil',
                           ),
                         ],
                       ],

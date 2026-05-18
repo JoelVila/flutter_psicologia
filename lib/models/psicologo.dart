@@ -17,6 +17,7 @@ class Psicologo {
   final String? fotoPerfil;
   final String? telefono;
   final String? videoPresentacionUrl;
+  final String? linkedinUrl;
   final bool? ofreceSesionIntro;
   final double? precioSesionIntro;
 
@@ -37,6 +38,7 @@ class Psicologo {
     this.fotoPerfil,
     this.telefono,
     this.videoPresentacionUrl,
+    this.linkedinUrl,
     this.ofreceSesionIntro,
     this.precioSesionIntro,
     this.valoracionMedia,
@@ -158,6 +160,7 @@ class Psicologo {
       fotoPerfil: fotoUrl,
       telefono: json['telefono']?.toString(),
       videoPresentacionUrl: json['video_presentacion_url'],
+      linkedinUrl: json['linkedin_url'],
       ofreceSesionIntro: json['ofrece_sesion_intro'] == true || json['ofrece_sesion_intro'] == 1,
       precioSesionIntro: (json['precio_sesion_intro'] ?? 0.0).toDouble(),
       valoracionMedia: (json['valoracion_media'] ?? (json['valoracion']?['puntuacion_media'] ?? 0.0)).toDouble(),
@@ -183,6 +186,7 @@ class Psicologo {
       'foto_perfil': fotoPerfil,
       'telefono': telefono,
       'video_presentacion_url': videoPresentacionUrl,
+      'linkedin_url': linkedinUrl,
       'ofrece_sesion_intro': ofreceSesionIntro,
       'precio_sesion_intro': precioSesionIntro,
       'valoracion_media': valoracionMedia,

@@ -284,6 +284,7 @@ class ApiService {
     int? aniosExperiencia,
     double? precioOnline,
     String? videoPresentacionUrl,
+    String? linkedinUrl,
     bool? ofreceSesionIntro,
     double? precioSesionIntro,
   }) async {
@@ -297,6 +298,10 @@ class ApiService {
       if (precioOnline != null) body['precio_online'] = precioOnline;
       if (videoPresentacionUrl != null) {
         body['video_presentacion_url'] = videoPresentacionUrl;
+      }
+      // Permite enviar string vacío para borrar el enlace
+      if (linkedinUrl != null) {
+        body['linkedin_url'] = linkedinUrl.trim().isEmpty ? null : linkedinUrl.trim();
       }
       if (ofreceSesionIntro != null) {
         body['ofrece_sesion_intro'] = ofreceSesionIntro;
@@ -455,6 +460,7 @@ class ApiService {
     String? bio,
     int? aniosExperiencia,
     int? verificado,
+    String? linkedinUrl,
   }) async {
     try {
       final body = {
@@ -479,6 +485,7 @@ class ApiService {
         'bio': bio,
         'anios_experiencia': aniosExperiencia,
         'verificado': verificado ?? 0,
+        if (linkedinUrl != null && linkedinUrl.isNotEmpty) 'linkedin_url': linkedinUrl,
       };
 
       if (documentoBase64 != null) {

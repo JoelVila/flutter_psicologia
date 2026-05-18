@@ -8,6 +8,7 @@ import 'package:psicologia_app/services/api_service.dart';
 import 'package:psicologia_app/services/image_helper.dart';
 import 'package:psicologia_app/widgets/star_rating.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class PsychologistDetailScreen extends StatefulWidget {
   final Psicologo psicologo;
@@ -120,6 +121,10 @@ class _PsychologistDetailScreenState extends State<PsychologistDetailScreen> {
                         progressIndicatorColor: theme.colorScheme.primary,
                       ),
                     ),
+                  ],
+                  if (psicologo.linkedinUrl != null && psicologo.linkedinUrl!.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    _buildLinkedinButton(psicologo, theme),
                   ],
                   if (psicologo.ofreceSesionIntro == true) ...[
                     const SizedBox(height: 24),
@@ -314,6 +319,71 @@ class _PsychologistDetailScreenState extends State<PsychologistDetailScreen> {
             Text(label, style: theme.textTheme.bodySmall),
             const SizedBox(height: 4),
             Text(value, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLinkedinButton(Psicologo psicologo, ThemeData theme) {
+    return GestureDetector(
+      onTap: () async {
+        final uri = Uri.tryParse(psicologo.linkedinUrl!);
+        if (uri != null && await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF0077B5), Color(0xFF005885)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0077B5).withOpacity(0.3),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Logo LinkedIn (cuadrado azul con 'in')
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Center(
+                child: Text(
+                  'in',
+                  style: TextStyle(
+                    color: Color(0xFF0077B5),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Text(
+              'Ver perfil en LinkedIn',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+                letterSpacing: 0.3,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.open_in_new, color: Colors.white70, size: 16),
           ],
         ),
       ),

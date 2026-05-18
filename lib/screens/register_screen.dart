@@ -37,6 +37,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _experienciaController = TextEditingController();
   final _bioController = TextEditingController();
   final _especialidadSearchController = TextEditingController();
+  final _linkedinController = TextEditingController();
   final String _especialidadSearchQuery = '';
 
   // Lista de especialidades (se cargan desde el backend)
@@ -107,6 +108,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _experienciaController.dispose();
     _bioController.dispose();
     _especialidadSearchController.dispose();
+    _linkedinController.dispose();
     _dniNifController.dispose();
     _fechaNacimientoController.dispose();
     super.dispose();
@@ -396,6 +398,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           'dni_path': _dniFile?.path,
           'foto_perfil': _profileImageBase64,
           'verificado': _isVerified ? 1 : 0,
+          'linkedin_url': _linkedinController.text.trim(),
         };
 
         debugPrint('DEBUG: Navegando a verificación biométrica para psicólogo');
@@ -589,6 +592,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 12),
                   _buildEspecialidadesSelect(),
+                  const SizedBox(height: 16),
+                  _buildTextField(
+                      label: 'LinkedIn (opcional)',
+                      controller: _linkedinController,
+                      hint: 'https://linkedin.com/in/tu-perfil'),
                   const SizedBox(height: 24),
                   _buildImageSelector(
                       label: 'Foto del DNI (Cara frontal)',
