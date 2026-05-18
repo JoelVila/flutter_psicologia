@@ -326,66 +326,35 @@ class _PsychologistDetailScreenState extends State<PsychologistDetailScreen> {
   }
 
   Widget _buildLinkedinButton(Psicologo psicologo, ThemeData theme) {
-    return GestureDetector(
-      onTap: () async {
+    return OutlinedButton(
+      onPressed: () async {
         final uri = Uri.tryParse(psicologo.linkedinUrl!);
         if (uri != null && await canLaunchUrl(uri)) {
           await launchUrl(uri, mode: LaunchMode.externalApplication);
         }
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF0077B5), Color(0xFF005885)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(double.infinity, 50),
+        side: BorderSide(color: theme.colorScheme.primary),
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF0077B5).withOpacity(0.3),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Logo LinkedIn (cuadrado azul con 'in')
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: const Center(
-                child: Text(
-                  'in',
-                  style: TextStyle(
-                    color: Color(0xFF0077B5),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Icono FontAwesome o IconData básico si FontAwesome no está disponible.
+          // Como usamos un estilo outlined, un icono simple cuadra mejor.
+          Icon(Icons.link, color: theme.colorScheme.primary, size: 20),
+          const SizedBox(width: 8),
+          Text(
+            'Ver perfil en LinkedIn',
+            style: TextStyle(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.bold,
             ),
-            const SizedBox(width: 12),
-            const Text(
-              'Ver perfil en LinkedIn',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-                letterSpacing: 0.3,
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(Icons.open_in_new, color: Colors.white70, size: 16),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
