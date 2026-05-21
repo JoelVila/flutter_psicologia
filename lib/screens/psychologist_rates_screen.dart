@@ -214,12 +214,14 @@ class _PsychologistRatesScreenState extends State<PsychologistRatesScreen> {
                       const Icon(Icons.info_outline,
                           size: 22, color: Color(0xFF1E5EFF)),
                       const SizedBox(width: 10),
-                      Text(
-                        'Sesión Informativa (30 min)',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.onSurface,
+                      Expanded(
+                        child: Text(
+                          'Sesión Informativa (30 min)',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
                       ),
                       const Spacer(),

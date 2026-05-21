@@ -7,7 +7,6 @@ import 'package:psicologia_app/providers/auth_provider.dart';
 import 'package:psicologia_app/services/api_service.dart';
 import 'package:psicologia_app/utils/ui_utils.dart';
 
-
 class CreateTicketScreen extends StatefulWidget {
   const CreateTicketScreen({super.key});
 
@@ -116,7 +115,7 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value: _prioridad,
+                initialValue: _prioridad,
                 decoration: const InputDecoration(
                   labelText: 'Prioridad',
                   border: OutlineInputBorder(),
@@ -172,7 +171,8 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
                           children: [
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: Image.file(_selectedImage!, fit: BoxFit.cover),
+                              child: Image.file(_selectedImage!,
+                                  fit: BoxFit.cover),
                             ),
                             Positioned(
                               top: 5,
@@ -182,8 +182,10 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
                                 radius: 15,
                                 child: IconButton(
                                   padding: EdgeInsets.zero,
-                                  icon: const Icon(Icons.close, color: Colors.white, size: 20),
-                                  onPressed: () => setState(() => _selectedImage = null),
+                                  icon: const Icon(Icons.close,
+                                      color: Colors.white, size: 20),
+                                  onPressed: () =>
+                                      setState(() => _selectedImage = null),
                                 ),
                               ),
                             ),
@@ -192,9 +194,11 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
                       : const Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.add_a_photo, size: 40, color: Colors.grey),
+                            Icon(Icons.add_a_photo,
+                                size: 40, color: Colors.grey),
                             SizedBox(height: 8),
-                            Text('Toca para seleccionar una imagen', style: TextStyle(color: Colors.grey)),
+                            Text('Toca para seleccionar una imagen',
+                                style: TextStyle(color: Colors.grey)),
                           ],
                         ),
                 ),
@@ -211,7 +215,8 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
                     ? const CircularProgressIndicator(color: Colors.white)
                     : const Text(
                         'Enviar Ticket',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
                       ),
               ),
             ],

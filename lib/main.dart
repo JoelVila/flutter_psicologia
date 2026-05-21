@@ -17,13 +17,13 @@ import 'package:psicologia_app/models/cita.dart';
 import 'package:psicologia_app/screens/psychologist_rates_screen.dart';
 import 'package:psicologia_app/screens/psychologist_payment_screen.dart';
 import 'package:psicologia_app/screens/biometric_verification_screen.dart';
+import 'package:psicologia_app/screens/ocr_verification_screen.dart';
 import 'package:psicologia_app/screens/psychologist_onboarding_screen.dart';
 import 'package:psicologia_app/screens/support_tickets_screen.dart';
 import 'package:psicologia_app/screens/matching_quiz_screen.dart';
 import 'package:psicologia_app/screens/notifications_inbox_screen.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:psicologia_app/services/notification_service.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'dart:async';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -222,7 +222,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             '/register': (context) => const RegisterScreen(),
             '/patient_home': (context) => const PatientHomeScreen(),
             '/psychologist-home': (context) => const PsychologistHomeScreen(),
-            '/psychologist-onboarding': (context) => const PsychologistOnboardingScreen(),
+            '/psychologist-onboarding': (context) =>
+                const PsychologistOnboardingScreen(),
             '/psychologist-rates': (context) {
               final args = ModalRoute.of(context)!.settings.arguments
                   as Map<String, dynamic>;
@@ -238,6 +239,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                   as Map<String, dynamic>;
               return BiometricVerificationScreen(registrationData: args);
             },
+            '/ocr-verification': (context) {
+              final args = ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>;
+              return OcrVerificationScreen(arguments: args);
+            },
             '/appointment-details': (context) {
               final cita = ModalRoute.of(context)!.settings.arguments as Cita;
               return AppointmentDetailsScreen(cita: cita);
@@ -250,7 +256,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             },
             '/support-tickets': (context) => const SupportTicketsScreen(),
             '/matching-quiz': (context) => const MatchingQuizScreen(),
-            '/notifications-inbox': (context) => const NotificationsInboxScreen(),
+            '/notifications-inbox': (context) =>
+                const NotificationsInboxScreen(),
           },
         );
       },

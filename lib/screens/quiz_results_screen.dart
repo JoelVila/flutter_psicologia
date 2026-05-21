@@ -70,17 +70,20 @@ class _QuizResultsScreenState extends State<QuizResultsScreen> {
 
     try {
       final psicologos = await ApiService.buscarPsicologos(token: token);
-      
+
       // Convertir especialidades a nombres
       for (var p in psicologos) {
         _convertirEspecialidadesANombres(p);
       }
-      
+
       // Filtrar por el área de apoyo seleccionada
       var filtered = psicologos.where((p) {
-        if (widget.areaApoyo == 'Otros' || widget.areaApoyo == 'Psicología General') return true;
-        return p.especialidades.any((e) => 
-          e.toLowerCase().contains(widget.areaApoyo.toLowerCase()));
+        if (widget.areaApoyo == 'Otros' ||
+            widget.areaApoyo == 'Psicología General') {
+          return true;
+        }
+        return p.especialidades.any(
+            (e) => e.toLowerCase().contains(widget.areaApoyo.toLowerCase()));
       }).toList();
 
       // Si no hay resultados exactos, mostrar los mejores valorados como sugerencia
@@ -89,7 +92,8 @@ class _QuizResultsScreenState extends State<QuizResultsScreen> {
       }
 
       // Ordenar por valoración
-      filtered.sort((a, b) => (b.valoracionMedia ?? 0).compareTo(a.valoracionMedia ?? 0));
+      filtered.sort(
+          (a, b) => (b.valoracionMedia ?? 0).compareTo(a.valoracionMedia ?? 0));
 
       if (mounted) {
         setState(() {
@@ -104,9 +108,10 @@ class _QuizResultsScreenState extends State<QuizResultsScreen> {
         if (errStr.contains('SocketException') ||
             errStr.contains('ClientException') ||
             errStr.contains('Failed host lookup')) {
-          errorMsg = 'No se pudo conectar con el servidor. Por favor, comprueba tu conexión a internet.';
+          errorMsg =
+              'No se pudo conectar con el servidor. Por favor, comprueba tu conexión a internet.';
         }
-        
+
         UIUtils.showCustomError(context, errorMsg);
         Navigator.pop(context);
       }
@@ -121,7 +126,8 @@ class _QuizResultsScreenState extends State<QuizResultsScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.close, color: Theme.of(context).colorScheme.onSurface),
+          icon:
+              Icon(Icons.close, color: Theme.of(context).colorScheme.onSurface),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: const Text(
@@ -129,42 +135,44 @@ class _QuizResultsScreenState extends State<QuizResultsScreen> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-      body: _isLoading 
-        ? const Center(child: CircularProgressIndicator())
-        : _error != null
-          ? Center(child: Text('Error: $_error'))
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    '¡Buenas noticias!',
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Hemos encontrado ${_matches.length} psicólogos que encajan perfectamente con lo que buscas en el área de ${widget.areaApoyo}.',
-                    style: TextStyle(fontSize: 16, color: Colors.grey[600]),
-                  ),
-                  const SizedBox(height: 32),
-                  ..._matches.map((p) => _buildMatchCard(p)).toList(),
-                  const SizedBox(height: 32),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        side: const BorderSide(color: Color(0xFF1E5EFF)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(child: Text('Error: $_error'))
+              : SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '¡Buenas noticias!',
+                        style: TextStyle(
+                            fontSize: 28, fontWeight: FontWeight.bold),
                       ),
-                      child: const Text('Ver todos los psicólogos'),
-                    ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Hemos encontrado ${_matches.length} psicólogos que encajan perfectamente con lo que buscas en el área de ${widget.areaApoyo}.',
+                        style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                      ),
+                      const SizedBox(height: 32),
+                      ..._matches.map((p) => _buildMatchCard(p)),
+                      const SizedBox(height: 32),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            side: const BorderSide(color: Color(0xFF1E5EFF)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16)),
+                          ),
+                          child: const Text('Ver todos los psicólogos'),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                ),
     );
   }
 
@@ -175,7 +183,8 @@ class _QuizResultsScreenState extends State<QuizResultsScreen> {
       decoration: BoxDecoration(
         color: Theme.of(context).cardTheme.color,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF1E5EFF).withOpacity(0.2), width: 2),
+        border: Border.all(
+            color: const Color(0xFF1E5EFF).withOpacity(0.2), width: 2),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF1E5EFF).withOpacity(0.05),
@@ -200,19 +209,24 @@ class _QuizResultsScreenState extends State<QuizResultsScreen> {
                   children: [
                     Text(
                       p.nombreCompleto,
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       p.especialidades.take(2).join(', '),
-                      style: TextStyle(color: const Color(0xFF1E5EFF), fontWeight: FontWeight.w500),
+                      style: const TextStyle(
+                          color: Color(0xFF1E5EFF),
+                          fontWeight: FontWeight.w500),
                     ),
                     const SizedBox(height: 8),
                     Row(
                       children: [
                         StarRating(rating: p.valoracionMedia ?? 0, size: 16),
                         const SizedBox(width: 4),
-                        Text('${p.valoracionMedia?.toStringAsFixed(1) ?? "0.0"}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        Text(p.valoracionMedia?.toStringAsFixed(1) ?? '0.0',
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
                       ],
                     ),
                   ],
@@ -232,17 +246,21 @@ class _QuizResultsScreenState extends State<QuizResultsScreen> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => PsychologistDetailScreen(psicologo: p)),
+                MaterialPageRoute(
+                    builder: (context) =>
+                        PsychologistDetailScreen(psicologo: p)),
               );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF1E5EFF),
               foregroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 50),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
               elevation: 0,
             ),
-            child: const Text('Ver Perfil Completo', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: const Text('Ver Perfil Completo',
+                style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),

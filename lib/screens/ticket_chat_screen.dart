@@ -37,9 +37,9 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
     try {
       final history = await ApiService.obtenerMensajesTicket(
         token: authProvider.token!,
-        idTicket: widget.ticket.idTicket!,
+        idTicket: widget.ticket.idTicket,
       );
-      
+
       if (mounted) {
         setState(() {
           _messages.clear();
@@ -51,7 +51,7 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
             'imagen': widget.ticket.imagenAdjunta,
             'fecha_envio': widget.ticket.fechaCreacion?.toIso8601String(),
           });
-          
+
           _messages.addAll(history.cast<Map<String, dynamic>>());
           _isLoadingHistory = false;
         });
@@ -65,9 +65,9 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
 
   void _initSocket() {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    
+
     print('DEBUG: Iniciando Socket en ${AppConfig.baseUrl}');
-    
+
     // Usamos tanto polling como websocket para asegurar la conexión inicial
     _socket = IO.io(AppConfig.baseUrl, <String, dynamic>{
       'transports': ['polling', 'websocket'],
@@ -99,7 +99,7 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
 
     _socket.onConnectError((err) => print('DEBUG: Socket Connect Error: $err'));
     _socket.onError((err) => print('DEBUG: Socket Error: $err'));
-    
+
     _socket.connect();
   }
 
@@ -173,51 +173,53 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
           ],
         ),
       ),
-      body: _isLoadingHistory 
-        ? const Center(child: CircularProgressIndicator())
-        : Column(
-          children: [
-            Expanded(
-              child: ListView.builder(
-                controller: _scrollController,
-                padding: const EdgeInsets.all(16),
-                itemCount: _messages.length,
-                itemBuilder: (context, index) {
-                  final msg = _messages[index];
-                  final authProvider = Provider.of<AuthProvider>(context, listen: false);
-                  
-                  // Lógica para determinar si el mensaje es mío
-                  // Si soy paciente y el mensaje es tipo 'paciente', es mío.
-                  // Si soy admin y el mensaje es tipo 'admin', es mío.
-                  final bool isMe = msg['tipo_emisor'] == authProvider.role;
-                  final bool isBot = msg['tipo_emisor'] == 'bot';
-                  
-                  return _ChatBubble(
-                    message: msg['mensaje'] ?? '',
-                    isMe: isMe,
-                    isBot: isBot,
-                    sender: msg['remitente'] ?? 'Sistema',
-                    timestamp: msg['fecha_envio'] ?? msg['timestamp'] ?? '',
-                    image: msg['imagen'],
-                  );
-                },
-              ),
-            ),
-            if (widget.ticket.estado == 'cerrado')
-              Container(
-                padding: const EdgeInsets.all(16),
-                width: double.infinity,
-                color: Colors.grey[800],
-                child: const Text(
-                  'Este ticket está cerrado y no admite más mensajes.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontStyle: FontStyle.italic, color: Colors.white),
+      body: _isLoadingHistory
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                Expanded(
+                  child: ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _messages.length,
+                    itemBuilder: (context, index) {
+                      final msg = _messages[index];
+                      final authProvider =
+                          Provider.of<AuthProvider>(context, listen: false);
+
+                      // Lógica para determinar si el mensaje es mío
+                      // Si soy paciente y el mensaje es tipo 'paciente', es mío.
+                      // Si soy admin y el mensaje es tipo 'admin', es mío.
+                      final bool isMe = msg['tipo_emisor'] == authProvider.role;
+                      final bool isBot = msg['tipo_emisor'] == 'bot';
+
+                      return _ChatBubble(
+                        message: msg['mensaje'] ?? '',
+                        isMe: isMe,
+                        isBot: isBot,
+                        sender: msg['remitente'] ?? 'Sistema',
+                        timestamp: msg['fecha_envio'] ?? msg['timestamp'] ?? '',
+                        image: msg['imagen'],
+                      );
+                    },
+                  ),
                 ),
-              )
-            else
-              _buildMessageInput(),
-          ],
-        ),
+                if (widget.ticket.estado == 'cerrado')
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    width: double.infinity,
+                    color: Colors.grey[800],
+                    child: const Text(
+                      'Este ticket está cerrado y no admite más mensajes.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontStyle: FontStyle.italic, color: Colors.white),
+                    ),
+                  )
+                else
+                  _buildMessageInput(),
+              ],
+            ),
     );
   }
 
@@ -248,7 +250,8 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
             ),
           ),
           IconButton(
-            icon: Icon(Icons.send, color: Theme.of(context).colorScheme.primary),
+            icon:
+                Icon(Icons.send, color: Theme.of(context).colorScheme.primary),
             onPressed: _sendMessage,
           ),
         ],
@@ -282,7 +285,7 @@ class _ChatBubble extends StatelessWidget {
     } else if (isBot) {
       bubbleColor = Colors.deepPurple[400]!;
     } else {
-      bubbleColor = Theme.of(context).colorScheme.surfaceVariant;
+      bubbleColor = Theme.of(context).colorScheme.surfaceContainerHighest;
     }
 
     return Align(
@@ -296,8 +299,10 @@ class _ChatBubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: bubbleColor,
           borderRadius: BorderRadius.circular(16).copyWith(
-            bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(16),
-            bottomLeft: isMe ? const Radius.circular(16) : const Radius.circular(0),
+            bottomRight:
+                isMe ? const Radius.circular(0) : const Radius.circular(16),
+            bottomLeft:
+                isMe ? const Radius.circular(16) : const Radius.circular(0),
           ),
         ),
         child: Column(

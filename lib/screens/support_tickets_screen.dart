@@ -60,9 +60,12 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Eliminar Tickets'),
-        content: Text('¿Estás seguro de que deseas eliminar ${_selectedIds.length} ticket(s)?'),
+        content: Text(
+            '¿Estás seguro de que deseas eliminar ${_selectedIds.length} ticket(s)?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('CANCELAR')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('CANCELAR')),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             child: const Text('ELIMINAR', style: TextStyle(color: Colors.red)),
@@ -77,9 +80,10 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
     try {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       final token = authProvider.token!;
-      
-      await ApiService.eliminarTicketsMasivo(token: token, ids: _selectedIds.toList());
-      
+
+      await ApiService.eliminarTicketsMasivo(
+          token: token, ids: _selectedIds.toList());
+
       UIUtils.showCustomError(context, 'Tickets eliminados correctamente');
       _fetchTickets();
     } catch (e) {
@@ -117,16 +121,18 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        leading: _isSelectionMode 
-          ? IconButton(
-              icon: const Icon(Icons.close),
-              onPressed: () => setState(() {
-                _isSelectionMode = false;
-                _selectedIds.clear();
-              }),
-            )
-          : null,
-        title: Text(_isSelectionMode ? '${_selectedIds.length} seleccionados' : 'Soporte Técnico'),
+        leading: _isSelectionMode
+            ? IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => setState(() {
+                  _isSelectionMode = false;
+                  _selectedIds.clear();
+                }),
+              )
+            : null,
+        title: Text(_isSelectionMode
+            ? '${_selectedIds.length} seleccionados'
+            : 'Soporte Técnico'),
         actions: [
           if (_isSelectionMode)
             IconButton(
@@ -211,52 +217,66 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                       )
                     : _tickets.isEmpty
                         ? const Center(
-                            child: Text('No tienes tickets de soporte abiertos.'),
+                            child:
+                                Text('No tienes tickets de soporte abiertos.'),
                           )
                         : ListView.builder(
                             itemCount: _tickets.length,
                             itemBuilder: (context, index) {
                               final ticket = _tickets[index];
-                              final isSelected = _selectedIds.contains(ticket.idTicket);
-      
+                              final isSelected =
+                                  _selectedIds.contains(ticket.idTicket);
+
                               return Card(
-                                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                margin: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 8),
                                 elevation: isSelected ? 4 : 1,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  side: isSelected 
-                                    ? BorderSide(color: Theme.of(context).primaryColor, width: 2)
-                                    : BorderSide.none,
+                                  side: isSelected
+                                      ? BorderSide(
+                                          color: Theme.of(context).primaryColor,
+                                          width: 2)
+                                      : BorderSide.none,
                                 ),
                                 child: ListTile(
-                                  leading: _isSelectionMode 
-                                    ? Checkbox(
-                                        value: isSelected,
-                                        onChanged: (_) => _toggleSelection(ticket.idTicket!),
-                                      )
-                                    : null,
+                                  leading: _isSelectionMode
+                                      ? Checkbox(
+                                          value: isSelected,
+                                          onChanged: (_) =>
+                                              _toggleSelection(ticket.idTicket),
+                                        )
+                                      : null,
                                   title: Text(
                                     ticket.asunto,
-                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold),
                                   ),
                                   subtitle: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(ticket.descripcion,
-                                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis),
                                       const SizedBox(height: 4),
                                       Row(
                                         children: [
                                           Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 2),
                                             decoration: BoxDecoration(
-                                              color: _getStatusColor(ticket.estado).withOpacity(0.1),
-                                              borderRadius: BorderRadius.circular(4),
+                                              color:
+                                                  _getStatusColor(ticket.estado)
+                                                      .withOpacity(0.1),
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
                                             ),
                                             child: Text(
                                               ticket.estadoLabel.toUpperCase(),
                                               style: TextStyle(
-                                                color: _getStatusColor(ticket.estado),
+                                                color: _getStatusColor(
+                                                    ticket.estado),
                                                 fontSize: 10,
                                                 fontWeight: FontWeight.bold,
                                               ),
@@ -265,28 +285,32 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                                           const SizedBox(width: 8),
                                           Text(
                                             'Prioridad: ${ticket.prioridadLabel}',
-                                            style: const TextStyle(fontSize: 12),
+                                            style:
+                                                const TextStyle(fontSize: 12),
                                           ),
                                         ],
                                       ),
                                     ],
                                   ),
-                                  trailing: _isSelectionMode ? null : const Icon(Icons.chevron_right),
+                                  trailing: _isSelectionMode
+                                      ? null
+                                      : const Icon(Icons.chevron_right),
                                   onTap: () {
                                     if (_isSelectionMode) {
-                                      _toggleSelection(ticket.idTicket!);
+                                      _toggleSelection(ticket.idTicket);
                                     } else {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (context) => TicketChatScreen(ticket: ticket),
+                                          builder: (context) =>
+                                              TicketChatScreen(ticket: ticket),
                                         ),
                                       ).then((_) => _fetchTickets());
                                     }
                                   },
                                   onLongPress: () {
                                     if (!_isSelectionMode) {
-                                      _toggleSelection(ticket.idTicket!);
+                                      _toggleSelection(ticket.idTicket);
                                     }
                                   },
                                 ),
@@ -296,20 +320,20 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
           ),
         ],
       ),
-      floatingActionButton: _isSelectionMode 
-        ? null 
-        : FloatingActionButton.extended(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const CreateTicketScreen(),
-                ),
-              ).then((_) => _fetchTickets());
-            },
-            label: const Text('Nuevo Ticket'),
-            icon: const Icon(Icons.add),
-          ),
+      floatingActionButton: _isSelectionMode
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const CreateTicketScreen(),
+                  ),
+                ).then((_) => _fetchTickets());
+              },
+              label: const Text('Nuevo Ticket'),
+              icon: const Icon(Icons.add),
+            ),
     );
   }
 }
