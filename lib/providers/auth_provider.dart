@@ -253,6 +253,7 @@ class AuthProvider with ChangeNotifier {
     String? bio,
     int? aniosExperiencia,
     int? verificado,
+    bool? biometricoVerificado,
   }) async {
     _isLoading = true;
     _error = null;
@@ -277,6 +278,7 @@ class AuthProvider with ChangeNotifier {
         bio: bio,
         aniosExperiencia: aniosExperiencia,
         verificado: verificado,
+        biometricoVerificado: biometricoVerificado,
       );
 
       // Después de registrar, hacer login automático

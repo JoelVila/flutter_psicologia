@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:psicologia_app/services/api_service.dart';
 import 'package:provider/provider.dart';
@@ -23,6 +24,9 @@ class _BiometricVerificationScreenState
   bool? _isVerified;
   String? _errorMessage;
   double _confidence = 0.0;
+  bool _badIllumination = false;
+  String? _dniCroppedB64;
+  String? _selfieCroppedB64;
 
   @override
   void initState() {
@@ -45,11 +49,9 @@ class _BiometricVerificationScreenState
       }
 
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      final token = authProvider.token;
-
-      if (token == null) {
-        throw Exception('Usuario no autenticado');
-      }
+      // Solo enviamos el token si estamos verificando desde el perfil (usuario ya logueado).
+      // En el registro no hay token aún, y cualquier token antiguo en el storage debe ignorarse.
+      final token = widget.registrationData['from_profile'] == true ? authProvider.token : null;
 
       final result = await ApiService.verificarIdentidadBiometrica(
         token: token,
@@ -61,6 +63,10 @@ class _BiometricVerificationScreenState
         _isVerified = result['verified'] ?? false;
         // El backend ya devuelve el valor entre 0 y 100
         _confidence = (result['confidence'] as num?)?.toDouble() ?? 0.0;
+        _badIllumination = result['bad_illumination'] ?? false;
+        _dniCroppedB64 = result['dni_cropped_b64'];
+        _selfieCroppedB64 = result['selfie_cropped_b64'];
+        
         _isVerifying = false;
         if (!(_isVerified ?? false)) {
           _errorMessage = result['msg'] ?? 'La verificación ha fallado';
@@ -80,6 +86,9 @@ class _BiometricVerificationScreenState
       if (widget.registrationData['from_profile'] == true) {
         Navigator.pop(context, true);
       } else {
+        // Marcar biometría como hecha en los datos de registro
+        widget.registrationData['biometrico_verificado'] = true;
+        
         Navigator.pushNamed(
           context,
           '/psychologist-rates',
@@ -116,6 +125,7 @@ class _BiometricVerificationScreenState
                   child: _buildImagePreview(
                     'DNI',
                     widget.registrationData['dni_path'],
+                    _dniCroppedB64,
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -123,6 +133,7 @@ class _BiometricVerificationScreenState
                   child: _buildImagePreview(
                     'Selfie',
                     widget.registrationData['selfie_path'],
+                    _selfieCroppedB64,
                   ),
                 ),
               ],
@@ -163,11 +174,11 @@ class _BiometricVerificationScreenState
                 style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
               ),
             ] else ...[
-              const Icon(Icons.error, color: Colors.red, size: 80),
+              Icon(_badIllumination ? Icons.lightbulb_outline : Icons.error, color: Colors.red, size: 80),
               const SizedBox(height: 24),
-              const Text(
-                'Verificación Fallida',
-                style: TextStyle(
+              Text(
+                _badIllumination ? 'Mala Iluminación' : 'Verificación Fallida',
+                style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF1E293B),
@@ -208,7 +219,7 @@ class _BiometricVerificationScreenState
     );
   }
 
-  Widget _buildImagePreview(String label, String? path) {
+  Widget _buildImagePreview(String label, String? path, String? b64Data) {
     return Column(
       children: [
         Text(
@@ -225,14 +236,21 @@ class _BiometricVerificationScreenState
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFE2E8F0)),
-            image: path != null
+            image: b64Data != null
                 ? DecorationImage(
-                    image: FileImage(File(path)),
+                    image: MemoryImage(base64Decode(b64Data)),
                     fit: BoxFit.cover,
                   )
-                : null,
+                : (path != null
+                    ? DecorationImage(
+                        image: FileImage(File(path)),
+                        fit: BoxFit.cover,
+                      )
+                    : null),
           ),
-          child: path == null ? const Icon(Icons.image_not_supported) : null,
+          child: (path == null && b64Data == null)
+              ? const Icon(Icons.image_not_supported)
+              : null,
         ),
       ],
     );

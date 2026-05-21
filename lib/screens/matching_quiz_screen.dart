@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:psicologia_app/screens/quiz_results_screen.dart';
-import 'package:provider/provider.dart';
-import 'package:psicologia_app/providers/auth_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MatchingQuizScreen extends StatefulWidget {
@@ -78,7 +76,9 @@ class _MatchingQuizScreenState extends State<MatchingQuizScreen> {
         context,
         MaterialPageRoute(
           builder: (context) => QuizResultsScreen(
-            areaApoyo: _areaApoyo == 'Otros' || _areaApoyo.isEmpty ? 'Psicología General' : _areaApoyo,
+            areaApoyo: _areaApoyo == 'Otros' || _areaApoyo.isEmpty
+                ? 'Psicología General'
+                : _areaApoyo,
           ),
         ),
       );
@@ -139,7 +139,8 @@ class _MatchingQuizScreenState extends State<MatchingQuizScreen> {
         elevation: 0,
         leading: _currentPage > 0
             ? IconButton(
-                icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
+                icon: Icon(Icons.arrow_back,
+                    color: Theme.of(context).colorScheme.onSurface),
                 onPressed: _previousPage,
               )
             : null,
@@ -206,7 +207,8 @@ class _MatchingQuizScreenState extends State<MatchingQuizScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.info_outline, color: Color(0xFF2E7D32), size: 20),
+                const Icon(Icons.info_outline,
+                    color: Color(0xFF2E7D32), size: 20),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -318,13 +320,18 @@ class _MatchingQuizScreenState extends State<MatchingQuizScreen> {
                 final area = areas[index];
                 final isSelected = _areaApoyo == area['label'];
                 return InkWell(
-                  onTap: () => setState(() => _areaApoyo = area['label'] as String),
+                  onTap: () =>
+                      setState(() => _areaApoyo = area['label'] as String),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: isSelected ? const Color(0xFF1E5EFF) : Theme.of(context).cardTheme.color,
+                      color: isSelected
+                          ? const Color(0xFF1E5EFF)
+                          : Theme.of(context).cardTheme.color,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: isSelected ? const Color(0xFF1E5EFF) : Colors.grey[300]!,
+                        color: isSelected
+                            ? const Color(0xFF1E5EFF)
+                            : Colors.grey[300]!,
                         width: 2,
                       ),
                     ),
@@ -334,14 +341,18 @@ class _MatchingQuizScreenState extends State<MatchingQuizScreen> {
                         Icon(
                           area['icon'] as IconData,
                           size: 32,
-                          color: isSelected ? Colors.white : const Color(0xFF1E5EFF),
+                          color: isSelected
+                              ? Colors.white
+                              : const Color(0xFF1E5EFF),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           area['label'] as String,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: isSelected ? Colors.white : Theme.of(context).colorScheme.onSurface,
+                            color: isSelected
+                                ? Colors.white
+                                : Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ],
@@ -385,7 +396,9 @@ class _MatchingQuizScreenState extends State<MatchingQuizScreen> {
         margin: const EdgeInsets.only(bottom: 16),
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF1E5EFF) : Theme.of(context).cardTheme.color,
+          color: isSelected
+              ? const Color(0xFF1E5EFF)
+              : Theme.of(context).cardTheme.color,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected ? const Color(0xFF1E5EFF) : Colors.grey[300]!,
@@ -401,7 +414,9 @@ class _MatchingQuizScreenState extends State<MatchingQuizScreen> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: isSelected ? Colors.white : Theme.of(context).colorScheme.onSurface,
+                color: isSelected
+                    ? Colors.white
+                    : Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const Spacer(),
@@ -421,7 +436,8 @@ class _MatchingQuizScreenState extends State<MatchingQuizScreen> {
           backgroundColor: const Color(0xFF1E5EFF),
           foregroundColor: Colors.white,
           minimumSize: const Size(double.infinity, 56),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           elevation: 0,
         ),
         child: Text(

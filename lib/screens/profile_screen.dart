@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:psicologia_app/providers/theme_provider.dart';
 import 'package:image_picker/image_picker.dart';
@@ -14,7 +13,7 @@ import 'package:psicologia_app/screens/psychologist_onboarding_screen.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
 import 'package:intl_phone_field/country_picker_dialog.dart';
 import 'package:psicologia_app/utils/ui_utils.dart';
-
+import 'package:url_launcher/url_launcher.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -32,6 +31,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _fotoPerfilUrl;
   bool _isOcrProcessing = false;
   final ImagePicker _picker = ImagePicker();
+  bool _stripeCompletado = true;
 
   // Controllers para los campos editables
   final _nombreController = TextEditingController();
@@ -88,7 +88,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() => _isUploadingPhoto = true);
 
       String url;
-      // Leer el archivo y convertir a base64
       final imageBytes = await image.readAsBytes();
       final base64Image = base64Encode(imageBytes);
 
@@ -109,7 +108,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _isUploadingPhoto = false;
       });
 
-      // Recargar perfil para obtener la nueva URL
       await _cargarPerfil();
 
       if (mounted) {
@@ -131,17 +129,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     try {
       final perfil = await authProvider.obtenerPerfil();
-      setState(() {
-        _perfilData = perfil ?? authProvider.perfil;
-        _inicializarControllers();
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _perfilData = perfil ?? authProvider.perfil;
+          _inicializarControllers();
+          _isLoading = false;
+        });
+        _checkStripeStatus();
+      }
     } catch (e) {
-      setState(() {
-        _perfilData = authProvider.perfil;
-        _inicializarControllers();
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _perfilData = authProvider.perfil;
+          _inicializarControllers();
+          _isLoading = false;
+        });
+        _checkStripeStatus();
+      }
+    }
+  }
+
+  Future<void> _checkStripeStatus() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final token = authProvider.token;
+    if (token == null || authProvider.user?.userType != 'psicologo') return;
+
+    try {
+      final completed =
+          await ApiService.getStripeOnboardingStatus(token: token);
+      if (mounted) {
+        setState(() {
+          _stripeCompletado = completed;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error checking Stripe status: $e');
+    }
+  }
+
+  Future<void> _configurarStripe() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final token = authProvider.token;
+    if (token == null) return;
+
+    try {
+      final url = await ApiService.getStripeOnboardingUrl(token: token);
+      final uri = Uri.parse(url);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        throw 'No se pudo abrir el enlace de Stripe';
+      }
+    } catch (e) {
+      _mostrarError(e.toString());
     }
   }
 
@@ -159,7 +199,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _linkedinController.text = perfil?['linkedin_url'] ?? '';
     final ofreceIntroRaw = perfil?['ofrece_sesion_intro'];
     _ofreceIntro = ofreceIntroRaw == true || ofreceIntroRaw == 1;
-    _introPriceController.text = (perfil?['precio_sesion_intro'] ?? 0.0).toString();
+    _introPriceController.text =
+        (perfil?['precio_sesion_intro'] ?? 0.0).toString();
   }
 
   Future<void> _guardarPerfil() async {
@@ -175,7 +216,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     try {
       if (authProvider.user?.userType == 'psicologo') {
-        // Guardar como psicólogo
         await ApiService.actualizarPerfilPsicologo(
           token: token,
           nombre: _nombreController.text.trim(),
@@ -190,7 +230,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           precioSesionIntro: 0.0,
         );
       } else {
-        // Guardar como paciente
         await ApiService.actualizarPerfilPaciente(
           token: token,
           nombre: _nombreController.text.trim(),
@@ -200,7 +239,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       }
 
-      // Recargar el perfil para reflejar los cambios
       await authProvider.obtenerPerfil();
 
       setState(() {
@@ -217,17 +255,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       }
     } catch (e) {
-      setState(() => _isSaving = false);
-      _mostrarError(e.toString().replaceAll('Exception: ', ''));
+      if (mounted) {
+        setState(() => _isSaving = false);
+        _mostrarError(e.toString().replaceAll('Exception: ', ''));
+      }
     }
   }
 
   Future<void> _verificarConOCR() async {
     if (_isOcrProcessing) return;
 
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (BuildContext ctx) {
+        return SafeArea(
+          child: Wrap(
+            children: <Widget>[
+              ListTile(
+                leading: const Icon(Icons.photo_library),
+                title: const Text('Subir desde Galería (Recomendado)'),
+                onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera),
+                title: const Text('Tomar Foto'),
+                onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (source == null) return;
+
     try {
       final XFile? image = await _picker.pickImage(
-        source: ImageSource.gallery,
+        source: source,
         maxWidth: 1200,
         maxHeight: 1200,
         imageQuality: 85,
@@ -235,82 +299,97 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       if (image == null) return;
 
-      setState(() => _isOcrProcessing = true);
+      if (!mounted) return;
 
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      if (authProvider.token == null) return;
-      
-      final result = await ApiService.analizarDocumento(
-        token: authProvider.token!,
-        filePath: image.path,
+      final success = await Navigator.pushNamed(
+        context,
+        '/ocr-verification',
+        arguments: {'document_path': image.path},
       );
 
-      if (result['verified'] == true) {
-         if (mounted) {
-           ScaffoldMessenger.of(context).showSnackBar(
-             const SnackBar(content: Text('Acreditación verificada con éxito'), backgroundColor: Colors.green),
-           );
-         }
-         await authProvider.obtenerPerfil();
-      } else {
-         _mostrarError(result['msg'] ?? 'Error desconocido');
+      if (success == true) {
+        final authProvider = Provider.of<AuthProvider>(context, listen: false);
+        await authProvider.obtenerPerfil();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content: Text('Acreditación verificada con éxito'),
+                backgroundColor: Colors.green),
+          );
+        }
       }
     } catch (e) {
       _mostrarError('Error procesando OCR: $e');
-    } finally {
-      if (mounted) {
-         setState(() => _isOcrProcessing = false);
-      }
     }
   }
 
   Future<void> _verificarBiometria() async {
-     try {
-       if (!mounted) return;
-       await showDialog(
-         context: context,
-         builder: (ctx) => AlertDialog(
-           title: const Text('Paso 1: Foto del DNI'),
-           content: const Text('Por favor, toma una foto clara de tu DNI por la cara frontal.'),
-           actions: [ TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Entendido')) ],
-         )
-       );
+    try {
+      if (!mounted) return;
+      await showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+                title: const Text('Paso 1: Foto del DNI'),
+                content: const Text(
+                    'Por favor, sube una foto clara de tu DNI por la cara frontal desde tu galería. Esta imagen se comparará con tu selfie.'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Subir desde Galería',
+                          style: TextStyle(fontWeight: FontWeight.bold)))
+                ],
+              ));
 
-       final XFile? dniImage = await _picker.pickImage(source: ImageSource.camera, maxWidth: 1024, maxHeight: 1024, imageQuality: 85);
-       if (dniImage == null) return;
+      final XFile? dniImage = await _picker.pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          imageQuality: 85);
+      if (dniImage == null) return;
 
-       if (!mounted) return;
-       await showDialog(
-         context: context,
-         builder: (ctx) => AlertDialog(
-           title: const Text('Paso 2: Selfie'),
-           content: const Text('Ahora, toma un selfie de tu rostro bien iluminado para compararlo con el DNI.'),
-           actions: [ TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Entendido')) ],
-         )
-       );
+      if (!mounted) return;
+      await showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+                title: const Text('Paso 2: Selfie'),
+                content: const Text(
+                    'Ahora, toma un selfie de tu rostro bien iluminado para compararlo con el DNI.'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Tomar Selfie',
+                          style: TextStyle(fontWeight: FontWeight.bold)))
+                ],
+              ));
 
-       final XFile? selfieImage = await _picker.pickImage(source: ImageSource.camera, maxWidth: 1024, maxHeight: 1024, imageQuality: 85);
-       if (selfieImage == null) return;
+      final XFile? selfieImage = await _picker.pickImage(
+          source: ImageSource.camera,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          imageQuality: 85);
+      if (selfieImage == null) return;
 
-       if (!mounted) return;
-       final success = await Navigator.pushNamed(context, '/biometric-verification', arguments: {
-          'dni_path': dniImage.path,
-          'selfie_path': selfieImage.path,
-          'from_profile': true,
-       });
+      if (!mounted) return;
+      final success = await Navigator.pushNamed(
+          context, '/biometric-verification',
+          arguments: {
+            'dni_path': dniImage.path,
+            'selfie_path': selfieImage.path,
+            'from_profile': true,
+          });
 
-       if (success == true) {
-         final authProvider = Provider.of<AuthProvider>(context, listen: false);
-         await authProvider.obtenerPerfil();
-         if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Biometría verificada'), backgroundColor: Colors.green)
-            );
-         }
-       }
-     } catch (e) {
-       _mostrarError('Error biométrico: $e');
-     }
+      if (success == true) {
+        final authProvider = Provider.of<AuthProvider>(context, listen: false);
+        await authProvider.obtenerPerfil();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('Biometría verificada'),
+              backgroundColor: Colors.green));
+        }
+      }
+    } catch (e) {
+      _mostrarError('Error biométrico: $e');
+    }
   }
 
   void _mostrarError(String mensaje) {
@@ -332,7 +411,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     if (token == null) return;
 
-    // Actualización optimista de la UI
     setState(() => _ofreceIntro = value);
 
     try {
@@ -340,10 +418,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         token: token,
         ofreceSesionIntro: value,
       );
-      // Refrescamos el perfil localmente
       await authProvider.obtenerPerfil();
     } catch (e) {
-      // Revertimos si hay error
       setState(() => _ofreceIntro = !value);
       _mostrarError('Error al actualizar: $e');
     }
@@ -379,7 +455,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     final userType = user?.userType ?? 'paciente';
-    final rolLabel = userType == 'paciente' ? 'Paciente' : 'Psicólogo';
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -427,136 +502,91 @@ class _ProfileScreenState extends State<ProfileScreen> {
           : SingleChildScrollView(
               child: Column(
                 children: [
-                  // Banner 1: Falta OCR
-                  if (userType == 'psicologo' && (perfil?['ocr_verificado'] == 0 || perfil?['ocr_verificado'] == false || perfil?['ocr_verificado'] == null))
-                    Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.all(16),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFF92400E).withOpacity(0.2)
-                            : const Color(0xFFFEF3C7),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                    ? const Color(0xFFF59E0B).withOpacity(0.5)
-                                    : const Color(0xFFF59E0B)),
-                      ),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.warning_amber_rounded,
-                                  color: Color(0xFFD97706)),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  'Tu perfil no está verificado. Sube una foto de tu acreditación profesional o título de colegiado para el reconocimiento OCR.',
-                                  style: TextStyle(
-                                    color: Theme.of(context).brightness ==
-                                            Brightness.dark
-                                        ? Colors.amber[200]
-                                        : const Color(0xFF92400E),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
+                  // Banner Unificado: Verificación de Identidad (Biometría y OCR)
+                  if (userType == 'psicologo' &&
+                      (perfil?['verificado'] == 0 ||
+                          perfil?['verificado'] == false ||
+                          perfil?['verificado'] == null))
+                    Builder(builder: (context) {
+                      final bool bioVerificado =
+                          perfil?['biometrico_verificado'] == 1 ||
+                              perfil?['biometrico_verificado'] == true;
+                      
+                      return Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFF92400E).withOpacity(0.2)
+                              : const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xFFF59E0B).withOpacity(0.5)
+                                  : const Color(0xFFF59E0B)),
+                        ),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                    !bioVerificado
+                                        ? Icons.face_retouching_natural
+                                        : Icons.verified_user_outlined,
+                                    color: const Color(0xFFD97706)),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    !bioVerificado
+                                        ? 'Identidad no verificada. Por favor, realiza el escaneo de tu DNI y tu Selfie.'
+                                        : 'Biometría completada. Ahora verifica tu acreditación profesional (Título/Colegiado) para activar tu perfil.',
+                                    style: TextStyle(
+                                      color: Theme.of(context).brightness ==
+                                              Brightness.dark
+                                          ? Colors.amber[200]
+                                          : const Color(0xFF92400E),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton.icon(
-                              onPressed:
-                                  _isOcrProcessing ? null : _verificarConOCR,
-                              icon: _isOcrProcessing
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2, color: Colors.white))
-                                  : const Icon(Icons.document_scanner_outlined,
-                                      size: 18),
-                              label: Text(_isOcrProcessing
-                                  ? 'Procesando OCR...'
-                                  : 'Subir Documento (OCR)'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFD97706),
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8)),
-                              ),
+                              ],
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                  // Banner 2: OCR Listo, Falta Biometría
-                  if (userType == 'psicologo' && (perfil?['ocr_verificado'] == 1 || perfil?['ocr_verificado'] == true) && (perfil?['biometrico_verificado'] == 0 || perfil?['biometrico_verificado'] == false || perfil?['biometrico_verificado'] == null))
-                    Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.all(16),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFF92400E).withOpacity(0.2) // naranja oscuro
-                            : const Color(0xFFFEF3C7), // naranja claro
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                    ? const Color(0xFFF59E0B).withOpacity(0.5)
-                                    : const Color(0xFFF59E0B)),
-                      ),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.face_retouching_natural,
-                                  color: Color(0xFFD97706)),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  'Acreditación profesional procesada. Ahora verifica tu identidad con una foto de tu DNI y un Selfie para habilitar tu cuenta.',
-                                  style: TextStyle(
-                                    color: Theme.of(context).brightness ==
-                                            Brightness.dark
-                                        ? Colors.amber[200]
-                                        : const Color(0xFF92400E),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: !bioVerificado
+                                    ? _verificarBiometria
+                                    : _verificarConOCR,
+                                icon: Icon(
+                                    !bioVerificado
+                                        ? Icons.camera_front_outlined
+                                        : Icons.document_scanner_outlined,
+                                    size: 18),
+                                label: Text(!bioVerificado
+                                    ? 'Verificar Identidad (DNI + Selfie)'
+                                    : 'Verificar Acreditación (OCR)'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFD97706),
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8)),
                                 ),
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton.icon(
-                              onPressed: _verificarBiometria,
-                              icon: const Icon(Icons.camera_front_outlined, size: 18),
-                              label: const Text('Verificar Biometría'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFD97706),
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8)),
-                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
+                          ],
+                        ),
+                      );
+                    }),
 
                   // Banner: 100% Verificado
-                  if (userType == 'psicologo' && (perfil?['verificado'] == 1 || perfil?['verificado'] == true))
+                  if (userType == 'psicologo' &&
+                      (perfil?['verificado'] == 1 ||
+                          perfil?['verificado'] == true))
                     Container(
                       width: double.infinity,
                       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -665,12 +695,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
-                        const SizedBox(height: 24),
-                    
-                    const SizedBox(height: 16),
-                    
-                    Text(
-                      'Ajustes de Perfil',
+                        const SizedBox(height: 8),
+                        Text(
+                          userType == 'paciente' ? 'Paciente' : 'Psicólogo',
                           style: TextStyle(
                             fontSize: 14,
                             color: Theme.of(context).colorScheme.primary,
@@ -730,7 +757,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           label: 'Correo electrónico',
                           controller: _emailController,
                           icon: Icons.email_outlined,
-                          enabled: false, // Email nunca es editable
+                          enabled: false,
                           keyboardType: TextInputType.emailAddress,
                         ),
                         const SizedBox(height: 16),
@@ -800,7 +827,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ],
 
-                  if (authProvider.user?.userType == 'paciente') ...[
+                  if (userType == 'psicologo') _buildStripeSection(),
+
+                  if (userType == 'paciente') ...[
                     const SizedBox(height: 16),
                     _buildRecommendationsCard(),
                   ],
@@ -851,7 +880,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                   const SizedBox(height: 16),
 
-                  // Tarjeta de Configuración (Modo Oscuro)
+                  // Tarjeta de Configuración
                   Container(
                     width: double.infinity,
                     margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -884,7 +913,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         if (userType == 'psicologo') ...[
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.schedule, color: Color(0xFF1E5EFF)),
+                            leading: const Icon(Icons.schedule,
+                                color: Color(0xFF1E5EFF)),
                             title: Text(
                               'Configurar Disponibilidad',
                               style: TextStyle(
@@ -896,20 +926,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               'Horario y máximo de pacientes',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withOpacity(0.5),
                               ),
                             ),
-                            trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Color(0xFF94A3B8)),
+                            trailing: const Icon(Icons.arrow_forward_ios,
+                                size: 16, color: Color(0xFF94A3B8)),
                             onTap: () {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => const PsychologistOnboardingScreen(isEditing: true),
+                                  builder: (context) =>
+                                      const PsychologistOnboardingScreen(
+                                          isEditing: true),
                                 ),
                               );
                             },
                           ),
-                          Divider(color: Theme.of(context).dividerColor.withOpacity(0.5)),
+                          Divider(
+                              color: Theme.of(context)
+                                  .dividerColor
+                                  .withOpacity(0.5)),
                           SwitchListTile(
                             title: Text(
                               'Ofrecer Sesión Informativa (30 min)',
@@ -922,10 +961,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               'Permite a nuevos pacientes agendar una primera charla',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withOpacity(0.5),
                               ),
                             ),
-                            secondary: const Icon(Icons.info_outline, color: Color(0xFF1E5EFF)),
+                            secondary: const Icon(Icons.info_outline,
+                                color: Color(0xFF1E5EFF)),
                             value: _ofreceIntro,
                             onChanged: (value) {
                               if (_isEditing) {
@@ -937,19 +980,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             activeThumbColor: const Color(0xFF1E5EFF),
                             contentPadding: EdgeInsets.zero,
                           ),
-                          if (_ofreceIntro)
-                            Padding(
-                              padding: const EdgeInsets.only(left: 56.0),
-                              child: Text(
-                                'La sesión informativa será gratuita para atraer a nuevos pacientes.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.green[600],
-                                  fontStyle: FontStyle.italic,
-                                ),
-                              ),
-                            ),
-                          Divider(color: Theme.of(context).dividerColor.withOpacity(0.5)),
+                          Divider(
+                              color: Theme.of(context)
+                                  .dividerColor
+                                  .withOpacity(0.5)),
                         ],
                         Consumer<ThemeProvider>(
                           builder: (context, themeProvider, child) {
@@ -1021,9 +1055,83 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Widget _buildStripeSection() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardTheme.color ??
+            (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF1E293B)
+                : Colors.white),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Pagos y Cuenta Bancaria',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(
+                _stripeCompletado
+                    ? Icons.check_circle_outline
+                    : Icons.warning_amber_rounded,
+                color: _stripeCompletado ? Colors.green : Colors.orange,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  _stripeCompletado
+                      ? 'Tu cuenta de Stripe está vinculada y activa.'
+                      : 'Falta configurar tu cuenta de Stripe para recibir pagos.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withOpacity(0.7),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: _configurarStripe,
+              style: OutlinedButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(_stripeCompletado
+                  ? 'Gestionar cuenta en Stripe'
+                  : 'Vincular cuenta de Stripe'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPhoneEditableField() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     if (!_isEditing) {
       return _buildEditableField(
         label: 'Teléfono',
@@ -1048,24 +1156,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
         IntlPhoneField(
           controller: _telefonoController,
           decoration: InputDecoration(
-            prefixIcon: Icon(Icons.phone_outlined, 
-              color: Theme.of(context).colorScheme.primary.withOpacity(0.7)),
+            prefixIcon: Icon(Icons.phone_outlined,
+                color: Theme.of(context).colorScheme.primary.withOpacity(0.7)),
             hintText: 'Número de teléfono',
             filled: true,
-            fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+            fillColor:
+                isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
             ),
           ),
           initialCountryCode: 'ES',
-          languageCode: "es",
-          dropdownTextStyle: TextStyle(color: isDark ? Colors.white : Colors.black),
+          languageCode: 'es',
+          dropdownTextStyle:
+              TextStyle(color: isDark ? Colors.white : Colors.black),
           style: TextStyle(color: isDark ? Colors.white : Colors.black),
           pickerDialogStyle: PickerDialogStyle(
             backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-            countryCodeStyle: TextStyle(color: isDark ? Colors.white : Colors.black),
-            countryNameStyle: TextStyle(color: isDark ? Colors.white : Colors.black),
+            countryCodeStyle:
+                TextStyle(color: isDark ? Colors.white : Colors.black),
+            countryNameStyle:
+                TextStyle(color: isDark ? Colors.white : Colors.black),
           ),
         ),
       ],
@@ -1185,6 +1297,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
   }
+
   Widget _buildRecommendationsCard() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(

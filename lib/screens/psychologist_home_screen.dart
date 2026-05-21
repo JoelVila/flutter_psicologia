@@ -12,6 +12,7 @@ import 'package:psicologia_app/screens/psychologist_agenda_screen.dart';
 import 'package:psicologia_app/screens/appointment_details_screen.dart';
 import 'package:psicologia_app/screens/create_report_screen.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class PsychologistHomeScreen extends StatefulWidget {
   const PsychologistHomeScreen({super.key});
@@ -25,6 +26,7 @@ class _PsychologistHomeScreenState extends State<PsychologistHomeScreen> {
   bool _isLoading = true;
   List<Cita> _todasLasCitas = [];
   String? _error;
+  bool _stripeCompletado = true;
 
   @override
   void initState() {
@@ -51,6 +53,9 @@ class _PsychologistHomeScreenState extends State<PsychologistHomeScreen> {
         _todasLasCitas = citas;
         _isLoading = false;
       });
+
+      // Check Stripe Status
+      _checkStripeStatus(token);
 
       // Check for pending reports
       _checkPendingReports(token, citas);
@@ -86,6 +91,20 @@ class _PsychologistHomeScreenState extends State<PsychologistHomeScreen> {
       }
     } catch (e) {
       print('Error checking pending reports: $e');
+    }
+  }
+
+  Future<void> _checkStripeStatus(String token) async {
+    try {
+      final completed =
+          await ApiService.getStripeOnboardingStatus(token: token);
+      if (mounted) {
+        setState(() {
+          _stripeCompletado = completed;
+        });
+      }
+    } catch (e) {
+      print('Error checking Stripe status: $e');
     }
   }
 
@@ -257,6 +276,7 @@ class _PsychologistHomeScreenState extends State<PsychologistHomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      _buildStripeBanner(),
                       _buildQuickActions(),
                       const SizedBox(height: 24),
                       _buildCitasHoySection(),
@@ -701,6 +721,84 @@ class _PsychologistHomeScreenState extends State<PsychologistHomeScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildStripeBanner() {
+    if (_stripeCompletado) return const SizedBox.shrink();
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF3C7),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFF59E0B)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.account_balance_wallet_outlined,
+                  color: Color(0xFFD97706)),
+              SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Pagos no configurados',
+                  style: TextStyle(
+                    color: Color(0xFF92400E),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Para poder recibir pagos de tus pacientes, debes vincular tu cuenta con Stripe.',
+            style: TextStyle(color: Color(0xFF92400E), fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _configurarPagos,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFD97706),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
+              ),
+              child: const Text('Configurar Pagos ahora'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _configurarPagos() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final token = authProvider.token;
+    if (token == null) return;
+
+    try {
+      final url = await ApiService.getStripeOnboardingUrl(token: token);
+      final uri = Uri.parse(url);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        throw 'No se pudo abrir el enlace';
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
   Widget _buildBottomNavBar() {

@@ -11,7 +11,6 @@ import 'package:intl_phone_field/intl_phone_field.dart';
 import 'package:intl_phone_field/country_picker_dialog.dart';
 import 'package:psicologia_app/utils/ui_utils.dart';
 
-
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -229,6 +228,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 content: Text('DNI detectado: $foundDni'),
                 backgroundColor: Colors.green),
           );
+        } else {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content: Text('No se pudo leer el DNI/NIF. Por favor, sube una foto más clara.'),
+                backgroundColor: Colors.orange),
+          );
         }
       } else {
         // Lógica original para licencia de psicólogo
@@ -261,7 +267,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } catch (e) {
       debugPrint('Error en OCR: $e');
     } finally {
-      setState(() => _isOcrProcessing = false);
+      if (mounted) {
+        setState(() => _isOcrProcessing = false);
+      }
     }
   }
 
@@ -430,7 +438,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             _userType == 'psicologo' ? '/psychologist-home' : '/matching-quiz',
             (route) => false);
       } else {
-        UIUtils.showCustomError(context, authProvider.error ?? 'Error en el registro');
+        UIUtils.showCustomError(
+            context, authProvider.error ?? 'Error en el registro');
       }
     } catch (e) {
       debugPrint('DEBUG: Error en _handleRegister: $e');
@@ -747,20 +756,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
             hintText: 'Número de teléfono',
             hintStyle: TextStyle(color: Colors.grey[500]),
             filled: true,
-            fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+            fillColor:
+                isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
             border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(color: Theme.of(context).dividerColor)),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           ),
           initialCountryCode: 'ES',
-          languageCode: "es",
-          dropdownTextStyle: TextStyle(color: isDark ? Colors.white : Colors.black),
+          languageCode: 'es',
+          dropdownTextStyle:
+              TextStyle(color: isDark ? Colors.white : Colors.black),
           style: TextStyle(color: isDark ? Colors.white : Colors.black),
           pickerDialogStyle: PickerDialogStyle(
             backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-            countryCodeStyle: TextStyle(color: isDark ? Colors.white : Colors.black),
-            countryNameStyle: TextStyle(color: isDark ? Colors.white : Colors.black),
+            countryCodeStyle:
+                TextStyle(color: isDark ? Colors.white : Colors.black),
+            countryNameStyle:
+                TextStyle(color: isDark ? Colors.white : Colors.black),
             searchFieldInputDecoration: InputDecoration(
               hintText: 'Buscar país',
               hintStyle: TextStyle(color: Colors.grey[500]),

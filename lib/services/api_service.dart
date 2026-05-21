@@ -114,7 +114,7 @@ class ApiService {
       } else {
         try {
           final Map<String, dynamic> body = jsonDecode(response.body);
-          String errorMsg = body['msg'] ?? 'Error desconocido';
+          String errorMsg = body['msg'] ?? body['error'] ?? 'Error desconocido';
           if (body.containsKey('errors')) {
             errorMsg += ': ${body['errors']}';
           }
@@ -460,6 +460,7 @@ class ApiService {
     String? bio,
     int? aniosExperiencia,
     int? verificado,
+    bool? biometricoVerificado,
     String? linkedinUrl,
   }) async {
     try {
@@ -485,6 +486,7 @@ class ApiService {
         'bio': bio,
         'anios_experiencia': aniosExperiencia,
         'verificado': verificado ?? 0,
+        'biometrico_verificado': biometricoVerificado ?? false,
         if (linkedinUrl != null && linkedinUrl.isNotEmpty) 'linkedin_url': linkedinUrl,
       };
 
@@ -505,7 +507,7 @@ class ApiService {
         return jsonDecode(response.body);
       } else {
         final responseBody = jsonDecode(response.body);
-        throw Exception(responseBody['msg'] ?? 'Error al registrar');
+        throw Exception(responseBody['msg'] ?? responseBody['error'] ?? 'Error al registrar');
       }
     } catch (e) {
       throw _handleNetworkError(e);
@@ -745,7 +747,7 @@ class ApiService {
 
   // VERIFICACIÓN BIOMÉTRICA (DNI vs Selfie)
   static Future<Map<String, dynamic>> verificarIdentidadBiometrica({
-    required String token,
+    String? token,
     required String dniImagePath,
     required String selfieImagePath,
   }) async {
@@ -754,7 +756,9 @@ class ApiService {
         'POST',
         Uri.parse('$mainUrl/biometric/verify-identity'),
       );
-      request.headers['Authorization'] = 'Bearer $token';
+      if (token != null) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
       request.files
           .add(await http.MultipartFile.fromPath('dni_image', dniImagePath));
       request.files.add(
@@ -771,6 +775,46 @@ class ApiService {
       }
     } catch (e) {
       throw _handleNetworkError(e);
+    }
+  }
+
+  // ==================== STRIPE CONNECT ====================
+
+  static Future<String> getStripeOnboardingUrl({required String token}) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$mainUrl/stripe/connect/url'),
+        headers: _getHeaders(token: token),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data['url'] as String;
+      } else {
+        final data = jsonDecode(response.body);
+        throw Exception(data['msg'] ?? 'Error al obtener URL de Stripe');
+      }
+    } catch (e) {
+      throw _handleNetworkError(e);
+    }
+  }
+
+  static Future<bool> getStripeOnboardingStatus({required String token}) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$mainUrl/stripe/connect/status'),
+        headers: _getHeaders(token: token),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data['completed'] == true;
+      } else {
+        return false;
+      }
+    } catch (e) {
+      print('Error checking Stripe status: $e');
+      return false;
     }
   }
 

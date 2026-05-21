@@ -42,32 +42,10 @@ class _PsychologistPaymentScreenState extends State<PsychologistPaymentScreen> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final data = widget.registrationData;
 
+    // No manual payment data needed for registration
     String? numeroCuenta;
     String? banco;
     String? titular;
-
-    if (_paymentType == 'card') {
-      numeroCuenta = _cardNumberController.text.trim();
-      if (numeroCuenta.isEmpty) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Por favor, completa los datos de la tarjeta')),
-        );
-        return;
-      }
-
-      // Simple validation - basic card number check
-      if (numeroCuenta.length < 13) {
-        if (!mounted) return;
-        UIUtils.showCustomError(context, 'Número de tarjeta inválido');
-        return;
-      }
-    } else {
-      numeroCuenta = _accountNumberController.text.trim();
-      banco = _bankNameController.text.trim();
-      titular = _accountHolderController.text.trim();
-    }
 
     if (!mounted) return;
 
@@ -90,6 +68,7 @@ class _PsychologistPaymentScreenState extends State<PsychologistPaymentScreen> {
       bio: data['bio'],
       aniosExperiencia: data['anios_experiencia'] as int?,
       verificado: data['verificado'] as int?,
+      biometricoVerificado: data['biometrico_verificado'] as bool?,
     );
 
     if (!mounted) return;
@@ -224,8 +203,9 @@ class _PsychologistPaymentScreenState extends State<PsychologistPaymentScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
+                  const SizedBox(height: 20),
                   Text(
-                    'Método de Cobro',
+                    'Gestión de Cobros',
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -234,7 +214,7 @@ class _PsychologistPaymentScreenState extends State<PsychologistPaymentScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Indica cómo deseas recibir tus pagos',
+                    'Tus pagos se gestionarán de forma segura a través de Stripe Connect.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 15,
@@ -244,96 +224,40 @@ class _PsychologistPaymentScreenState extends State<PsychologistPaymentScreen> {
                   ),
                   const SizedBox(height: 32),
 
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Selecciona el tipo',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Card Payment Option
-                  _buildPaymentOption(
-                    id: 'card',
-                    title: 'Tarjeta de Crédito/Débito',
-                    subtitle: 'Recibe pagos en tu tarjeta',
-                    icon: Icons.credit_card,
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Bank Account Option
-                  _buildPaymentOption(
-                    id: 'bank',
-                    title: 'Cuenta Bancaria',
-                    subtitle: 'Transferencia directa a tu cuenta',
-                    icon: Icons.account_balance,
-                  ),
-                  const SizedBox(height: 32),
-
-                  if (_paymentType == 'card') ...[
-                    _buildTextField(
-                      label: 'Número de Tarjeta',
-                      hint: '1234 5678 9012 3456',
-                      controller: _cardNumberController,
-                      keyboardType: TextInputType.number,
-                      helperText: 'Ingresa los 16 dígitos de tu tarjeta',
-                    ),
-                  ] else ...[
-                    _buildTextField(
-                      label: 'Nombre del Banco',
-                      hint: 'Ej: Santander',
-                      controller: _bankNameController,
-                    ),
-                    const SizedBox(height: 16),
-                    _buildTextField(
-                      label: 'Número de Cuenta (IBAN)',
-                      hint: 'ES00 0000 0000 0000 0000 0000',
-                      controller: _accountNumberController,
-                    ),
-                    const SizedBox(height: 16),
-                    _buildTextField(
-                      label: 'Titular de la Cuenta',
-                      hint: 'Nombre completo',
-                      controller: _accountHolderController,
-                    ),
-                  ],
-
-                  const SizedBox(height: 32),
-
-                  // Info box
+                  // Info box about Stripe
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFFB45309).withOpacity(0.2)
-                          : const Color(0xFFFFFBEB),
+                          ? const Color(0xFF4C1D95).withOpacity(0.1)
+                          : const Color(0xFFF5F3FF),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                           color: isDark
-                              ? const Color(0xFFD97706).withOpacity(0.5)
-                              : const Color(0xFFFEF3C7)),
+                              ? const Color(0xFF6D28D9).withOpacity(0.3)
+                              : const Color(0xFFDDD6FE)),
                     ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Column(
                       children: [
-                        const Icon(Icons.lock,
-                            color: Color(0xFFD97706), size: 20),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Tu información de pago está protegida y encriptada. Solo se utilizará para procesar tus cobros.',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: isDark
-                                  ? Colors.amber[200]
-                                  : const Color(0xFF92400E),
-                              height: 1.5,
-                            ),
+                        const Icon(Icons.account_balance_wallet,
+                            color: Color(0xFF7C3AED), size: 40),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Sin formularios manuales',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : const Color(0xFF4C1D95),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'No es necesario introducir tus datos bancarios ahora. Al finalizar, podrás vincular tu cuenta con Stripe de forma rápida y segura desde tu panel de control.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: isDark ? Colors.grey[300] : const Color(0xFF5B21B6),
+                            height: 1.5,
                           ),
                         ),
                       ],
